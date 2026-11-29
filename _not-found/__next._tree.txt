@@ -1,3 +1,3 @@
-:HL["/_next/static/chunks/07za6exspavrw.css","style"]
+:HL["/_next/static/chunks/1k1up011-z8i_.css","style"]
 :HL["/favicon.svg","image"]
-0:{"tree":{"name":"","param":null,"prefetchHints":4112,"slots":{"children":{"name":"/_not-found","param":null,"prefetchHints":4160,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":4256,"slots":null}}}}},"staleTime":300,"buildId":"D0ErUXFY04-bMc7yMTWYD"}
+0:{"tree":{"name":"","param":null,"prefetchHints":4112,"slots":{"children":{"name":"/_not-found","param":null,"prefetchHints":4160,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":4256,"slots":null}}}}},"staleTime":300,"buildId":"jSkjOTgINPYC4X0WLQlBj"}
