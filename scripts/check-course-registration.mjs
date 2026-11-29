@@ -6,7 +6,7 @@ await db.exec(`create role anon;create role authenticated;create role service_ro
 create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb,email_confirmed_at timestamptz);
 create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
 grant usage on schema auth to authenticated,anon;`);
-for(const f of ['202610220001_members.sql','202610240001_shop_roles.sql','202611290001_course_registration.sql','202611290002_course_groups.sql'])
+for(const f of ['202610220001_members.sql','202610240001_shop_roles.sql','202611290001_course_registration.sql','202611290002_course_groups.sql','202611290003_course_content_link.sql'])
   await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
 const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'];
 for(const [i,id] of ids.entries())await db.query(`insert into auth.users values($1,$2,$3,now())`,[id,`u${i}@example.test`,JSON.stringify({username:`user${i}`,first_name:'Нэр',last_name:'Овог'})]);

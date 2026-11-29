@@ -6,10 +6,10 @@ import { money } from '@/lib/shop';
 import { courseIdPattern, durationLabel, groupFacts, hhmm, registrationStatus, shortDate, weekdayList, weekdayShort, type CourseGroup, type CourseOffering, type CourseRegistration } from '@/lib/course-registration';
 import { CopyValue, Notice } from './feedback';
 
-const emptyCourse: CourseOffering = { id: '', title: '', description: '', location: '', max_people: 5, published: false };
+const emptyCourse: CourseOffering = { id: '', title: '', description: '', location: '', max_people: 5, published: false, content_slug: null };
 const emptyGroup = { name: '', weekdays: [] as number[], start_time: '10:00', end_time: '12:00', start_date: '', weeks: 4, price: 0, capacity: 12, sort: 0 };
 
-export default function AdminCourses({ locale }: { locale: Locale }) {
+export default function AdminCourses({ locale, catalog = [] }: { locale: Locale; catalog?: { slug: string; title: string }[] }) {
   const en = locale === 'en'; const t = (mn: string, english: string) => (en ? english : mn);
   const [courses, setCourses] = useState<CourseOffering[]>([]);
   const [active, setActive] = useState('');
@@ -53,7 +53,7 @@ export default function AdminCourses({ locale }: { locale: Locale }) {
   }
   async function saveCourse(e: FormEvent) {
     e.preventDefault(); const db = getSupabase()!;
-    const row = { title: draft.title.trim(), description: draft.description.trim(), location: draft.location.trim(), max_people: Number(draft.max_people), published: draft.published };
+    const row = { title: draft.title.trim(), description: draft.description.trim(), location: draft.location.trim(), max_people: Number(draft.max_people), published: draft.published, content_slug: draft.content_slug || null };
     if (isNew) {
       if (!courseIdPattern.test(draft.id)) { setError(t('ID нь 2–40 тэмдэгт: жижиг латин үсэг, тоо, зураас.', 'ID: 2–40 lowercase letters, digits or dashes.')); return; }
       if (await run(() => db.from('course_offerings').insert({ id: draft.id, ...row }), t('Хичээл нэмлээ. Одоо анги нэмнэ үү.', 'Course added. Now add a class.'))) { setIsNew(false); setActive(draft.id); }
@@ -81,6 +81,7 @@ export default function AdminCourses({ locale }: { locale: Locale }) {
     {loading && !isNew ? <p role="status">{t('Ачаалж байна…', 'Loading…')}</p> : <>
       <form className="order-card admin-course-form" onSubmit={saveCourse}><h2>{isNew ? t('Шинэ хичээл', 'New course') : t('Хичээлийн мэдээлэл', 'Course details')}</h2>
         <label>ID (URL: /course_register/<b>{draft.id || 'id'}</b>)<input required disabled={!isNew || busy} maxLength={40} value={draft.id} placeholder="robot-dec" onChange={e => setDraft(d => ({ ...d, id: e.target.value.toLowerCase() }))} /></label>
+        <label>{t('Холбоотой сургалт (сайтын сургалтаас)', 'Linked site course')}<select value={draft.content_slug || ''} disabled={busy} onChange={e => { const slug = e.target.value || null; const linked = catalog.find(c => c.slug === slug); setDraft(d => ({ ...d, content_slug: slug, title: d.title || linked?.title || '' })); }}><option value="">{t('— Сонгоогүй —', '— None —')}</option>{catalog.map(c => <option key={c.slug} value={c.slug}>{c.title}</option>)}</select><small className="shop-note">{t('Сонгосон сургалтын зураг, тайлбар, юу сурах, хөтөлбөрийн холбоос бүртгэлийн хуудсанд харагдана.', 'Its image, summary, outcomes and syllabus link appear on the registration page.')}</small></label>
         <label>{t('Нэр', 'Title')}<input required minLength={2} maxLength={160} value={draft.title} disabled={busy} onChange={e => setDraft(d => ({ ...d, title: e.target.value }))} /></label>
         <label>{t('Тайлбар', 'Description')}<textarea maxLength={4000} value={draft.description} disabled={busy} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} /></label>
         <label>{t('Байршил', 'Location')}<input maxLength={300} value={draft.location} disabled={busy} onChange={e => setDraft(d => ({ ...d, location: e.target.value }))} /></label>

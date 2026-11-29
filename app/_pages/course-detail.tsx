@@ -2,6 +2,7 @@ import { type Locale, translator, localeHref } from "@/lib/i18n";
 import { notFound } from "next/navigation";
 import { getAllCourses, getCourseAndMoreCourses } from "@/lib/api";
 import { courseInfo } from "@/lib/course-info";
+import { publishedCourseLinks } from "@/lib/course-registration";
 import { Facebook_CHAT_URL } from "@/lib/constants";
 import {
   Action,
@@ -41,6 +42,8 @@ export default async function CourseDetail({
   const { course, moreCourses } = await getCourseAndMoreCourses(slug, false);
   if (!course) notFound();
   const info = courseInfo(course);
+  // A published registration course linked to this site course, if any (resolved at build).
+  const registration = (await publishedCourseLinks()).find((link) => link.content_slug === slug);
   return (
     <>
       <PageHeader
@@ -50,8 +53,8 @@ export default async function CourseDetail({
         back={{ href: "/courses", label: t("Бүх сургалт") }}
         actions={
           <>
-            <Action href="#enroll" locale={locale}>
-              {t("Бүртгэлийн мэдээлэл")}
+            <Action href={registration ? `/course_register/${registration.id}` : "#enroll"} locale={locale}>
+              {registration ? t("Анги сонгож бүртгүүлэх") : t("Бүртгэлийн мэдээлэл")}
             </Action>
             <Price
               price={course.price}
@@ -124,7 +127,12 @@ export default async function CourseDetail({
               "Үнэд НӨАТ ороогүй. Messenger-ээр холбогдож хуваарь, бүртгэлээ баталгаажуулаарай.",
             )}
           </p>
-          <Action href={Facebook_CHAT_URL} external locale={locale}>
+          {registration && (
+            <Action href={`/course_register/${registration.id}`} locale={locale}>
+              {t("Анги сонгож бүртгүүлэх")}
+            </Action>
+          )}
+          <Action href={Facebook_CHAT_URL} external secondary={Boolean(registration)} locale={locale}>
             {t("Бүртгэл лавлах")}
           </Action>
           {course.qpay && (

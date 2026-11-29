@@ -21,6 +21,7 @@ import * as Cart from '@/app/_pages/cart';
 import * as Admin from '@/app/_pages/admin';
 import * as Donation from '@/app/_pages/donation';
 import * as CourseRegister from '@/app/_pages/course-register';
+import * as CourseRegisterList from '@/app/_pages/course-register-list';
 import { translatedMetadata } from "@/lib/i18n";
 
 export const dynamic = "force-static";
@@ -41,6 +42,7 @@ const sections: Record<string, any> = {
   cart: Cart,
   admin: Admin,
   donation: Donation,
+  course_register: CourseRegisterList,
   "forgot-password": ForgotPassword,
   "reset-password": ResetPassword,
 };

@@ -1,6 +1,6 @@
 import { getSupabase } from './supabase';
 
-export type CourseOffering = { id: string; title: string; description: string; location: string; max_people: number; published: boolean; created_at?: string };
+export type CourseOffering = { id: string; title: string; description: string; location: string; max_people: number; published: boolean; content_slug?: string | null; created_at?: string };
 /** A class ("анги"): fixed weekdays (1 = Monday … 7 = Sunday), a daily time and a number of weeks. */
 export type CourseGroup = { id: string; course_id: string; name: string; weekdays: number[]; start_time: string; end_time: string; start_date: string; weeks: number; price: number; capacity: number; sort: number; remaining?: number };
 export type CourseRegistration = { id: string; course_id: string; group_id: string; last_name: string; first_name: string; phone: string; email: string; people: number; total: number; status: string; created_at: string };
@@ -51,7 +51,7 @@ export function todayUlaanbaatar() { return new Intl.DateTimeFormat('en-CA', { t
 export async function loadPublicCourse(id: string) {
   const db = getSupabase(); if (!db) throw new Error('not_configured');
   const [course, groups, availability] = await Promise.all([
-    db.from('course_offerings').select('id,title,description,location,max_people,published').eq('id', id).maybeSingle(),
+    db.from('course_offerings').select('id,title,description,location,max_people,published,content_slug').eq('id', id).maybeSingle(),
     db.from('course_groups').select('*').eq('course_id', id).order('sort').order('start_date'),
     db.rpc('course_group_availability', { target_course: id }),
   ]);
@@ -72,16 +72,20 @@ export async function submitRegistration(body: Record<string, unknown>) {
   return data as { id: string; total: number };
 }
 
+/** Build-time list of published registration courses and the site course each links to. */
+export async function publishedCourseLinks(): Promise<{ id: string; content_slug: string | null }[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return [];
+  try {
+    const response = await fetch(`${url}/rest/v1/course_offerings?select=id,content_slug&published=eq.true`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15000) });
+    if (!response.ok) return [];
+    return (await response.json()).filter((row: any) => courseIdPattern.test(row.id));
+  } catch { return []; /* New courses still open through the client-side fallback on the 404 page. */ }
+}
 /** Build-time list of published course ids, so each gets a static page. */
 export async function publishedCourseIds(): Promise<string[]> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const ids = new Set(['demo']);
-  if (url && key) {
-    try {
-      const response = await fetch(`${url}/rest/v1/course_offerings?select=id&published=eq.true`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15000) });
-      if (response.ok) for (const row of await response.json()) if (courseIdPattern.test(row.id)) ids.add(row.id);
-    } catch { /* New courses still open through the client-side fallback on the 404 page. */ }
-  }
+  for (const row of await publishedCourseLinks()) ids.add(row.id);
   return Array.from(ids);
 }
 

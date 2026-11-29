@@ -8,10 +8,11 @@ import { courseIdPattern, durationLabel, fullDateLabel, groupFacts, hhmm, isoWee
 import { useMember } from './use-member';
 import { CopyValue, Notice } from './feedback';
 import Turnstile from './turnstile';
+import type { CatalogCourse } from '@/lib/course-catalog';
 
 type Receipt = { id: string; total: number; people: number; group: CourseGroup; reference: string };
 
-export default function CourseRegister({ locale, courseId }: { locale: Locale; courseId?: string }) {
+export default function CourseRegister({ locale, courseId, catalog = [] }: { locale: Locale; courseId?: string; catalog?: CatalogCourse[] }) {
   const en = locale === 'en';
   const t = (mn: string, english: string) => (en ? english : mn);
   const { member, ready, error: memberError } = useMember();
@@ -52,6 +53,7 @@ export default function CourseRegister({ locale, courseId }: { locale: Locale; c
   }, [member]);
   useEffect(() => { if (receipt) document.getElementById('course-register-success')?.focus(); }, [receipt]);
 
+  const linked = course?.content_slug ? catalog.find(c => c.slug === course.content_slug) || null : null;
   const today = todayUlaanbaatar();
   const open = groups.filter(g => g.start_date >= today);
   const chosen = open.find(g => g.id === groupId) || null;
@@ -122,6 +124,17 @@ export default function CourseRegister({ locale, courseId }: { locale: Locale; c
 
   return <section className="container shop-page course-register">
     <header className="shop-page-heading">{heading}<h1>{course.title}</h1>{course.description && <p>{course.description}</p>}{course.location && <p className="cr-location">📍 {course.location}</p>}</header>
+    {linked && <section className="cr-course-info" aria-labelledby="cr-course-info-title">
+      {linked.image && <img src={`${linked.image}?w=720&fm=webp`} alt="" width="720" height="460" loading="lazy" />}
+      <div>
+        <p className="eyebrow">{linked.category}</p>
+        <h2 id="cr-course-info-title">{linked.title}</h2>
+        <p>{linked.summary}</p>
+        {linked.outcomes.length > 0 && <><h3>{t('Та юу хийж сурах вэ?', 'What you will learn')}</h3><ul>{linked.outcomes.map(o => <li key={o}>{o}</li>)}</ul></>}
+        <dl className="facts"><div><dt>{t('Хэнд зориулсан', 'For')}</dt><dd>{linked.audience}</dd></div>{linked.duration && <div><dt>{t('Хугацаа', 'Duration')}</dt><dd>{linked.duration}</dd></div>}</dl>
+        <a className="text-link" href={localeHref('/courses/' + linked.slug, locale)}>{t('Сургалтын бүтэн хөтөлбөр үзэх', 'See the full syllabus')} →</a>
+      </div>
+    </section>}
     <form className="cr-grid" onSubmit={submit}>
       <div className="cr-steps">
         <fieldset className="cr-step" id="course-step-class" tabIndex={-1}><legend><span className="cr-num">1</span>{t('Ангиа сонгох', 'Choose a class')}</legend>
