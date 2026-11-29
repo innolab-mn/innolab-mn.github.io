@@ -159,11 +159,10 @@ export default function CourseRegister({ locale, courseId, catalog = [] }: { loc
           })}</div>
         </fieldset>
 
-        <fieldset className="cr-step"><legend><span className="cr-num">2</span>{t('Хүний тоо', 'Number of people')}</legend>
+        <fieldset className="cr-step"><legend><span className="cr-num">2</span>{t('Суух хүний тоо', 'Number of attendees')}</legend>
           <div className="cr-stepper"><button type="button" className="button button-outline" aria-label={t('Хасах', 'Decrease')} disabled={busy || people <= 1} onClick={() => { change(); setPeople(p => Math.max(1, p - 1)); }}>−</button>
-            <input type="number" inputMode="numeric" min={1} max={maxPeople} value={people} aria-label={t('Хүний тоо', 'Number of people')} disabled={busy} onChange={e => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 1 && n <= maxPeople) { change(); setPeople(n); } }} />
-            <button type="button" className="button button-outline" aria-label={t('Нэмэх', 'Increase')} disabled={busy || people >= maxPeople} onClick={() => { change(); setPeople(p => Math.min(maxPeople, p + 1)); }}>+</button>
-            <span className="shop-note">{t(`Нэг бүртгэлээр ${maxPeople} хүртэл хүн`, `Up to ${maxPeople} people`)}</span></div>
+            <input type="number" inputMode="numeric" min={1} max={maxPeople} value={people} aria-label={t('Суух хүний тоо', 'Number of attendees')} disabled={busy} onChange={e => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 1 && n <= maxPeople) { change(); setPeople(n); } }} />
+            <button type="button" className="button button-outline" aria-label={t('Нэмэх', 'Increase')} disabled={busy || people >= maxPeople} onClick={() => { change(); setPeople(p => Math.min(maxPeople, p + 1)); }}>+</button></div>
         </fieldset>
 
         <fieldset className="cr-step cr-contact"><legend><span className="cr-num">3</span>{t('Холбоо барих мэдээлэл', 'Contact details')}</legend>
@@ -180,7 +179,7 @@ export default function CourseRegister({ locale, courseId, catalog = [] }: { loc
         {chosen ? scheduleSummary(chosen) : <p className="shop-note">{t('Анги сонгоход хуваарь энд харагдана.', 'Your class schedule appears here.')}</p>}
         <dl className="cr-totals" aria-live="polite">
           <div><dt>{t('Нэг хүний төлбөр', 'Per person')}</dt><dd>{money(chosen?.price || 0, locale)}</dd></div>
-          <div><dt>{t('Хүний тоо', 'People')}</dt><dd>× {people}</dd></div>
+          <div><dt>{t('Суух хүний тоо', 'Attendees')}</dt><dd>× {people}</dd></div>
           {facts && facts.totalMinutes > 0 && <div><dt>{t('Нэг цагийн үнэ (хүнд)', 'Per hour (per person)')}</dt><dd>{money(Math.round((chosen!.price / facts.totalMinutes) * 60), locale)}</dd></div>}
           <div className="cr-grand"><dt>{t('Нийт төлөх', 'Total')}</dt><dd>{money(total, locale)}</dd></div>
         </dl>
