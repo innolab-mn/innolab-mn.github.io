@@ -1,0 +1,67 @@
+/* Course registration form: /course_register/[id] */
+.course-register .cr-location { color: var(--ink); font-weight: 600; }
+.cr-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 40px; align-items: start; }
+.cr-steps { display: grid; gap: 28px; min-width: 0; }
+.cr-step { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 24px; margin: 0; min-width: 0; }
+.cr-step:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.cr-step legend, .cr-summary h2 { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; padding: 0 6px; }
+.cr-summary h2 { padding: 0; margin: 0 0 16px; }
+.cr-num { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--green); color: #fff; font-size: 15px; flex-shrink: 0; }
+.cr-stepper { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cr-stepper .button { min-width: 48px; min-height: 48px; padding: 0; font-size: 22px; justify-content: center; }
+.cr-stepper input { width: 80px; min-height: 48px; text-align: center; font-size: 22px; font-weight: 700; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-raised); color: var(--ink); }
+.cr-days { display: grid; gap: 16px; margin-top: 16px; }
+.cr-day { border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); overflow: hidden; }
+.cr-day.is-picked { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+.cr-day-head { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.cr-day-head h3 { font-size: 17px; margin: 0; }
+.cr-day-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.cr-date { display: grid; justify-items: center; min-width: 64px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-strong); background: var(--surface); }
+.cr-date-month { width: 100%; text-align: center; background: var(--green); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 6px; white-space: nowrap; }
+.cr-date-day { font-size: 26px; font-weight: 800; line-height: 1.2; padding: 2px 6px 4px; }
+.cr-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; padding: 14px 16px 16px; }
+.cr-slot { position: relative; display: grid; gap: 3px; padding: 12px 14px 12px 44px; border: 2px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; transition: border-color .15s, background .15s; }
+.cr-slot:hover { border-color: var(--border-strong); }
+.cr-slot input { position: absolute; left: 14px; top: 15px; width: 20px; height: 20px; accent-color: var(--green); }
+.cr-slot.is-on { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--surface)); }
+.cr-slot.is-full { opacity: .55; cursor: not-allowed; }
+.cr-slot:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.cr-time { font-size: 19px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.cr-minutes { font-size: 14px; font-weight: 600; }
+.cr-price { font-size: 14px; }
+.cr-price small, .cr-seats { color: var(--muted); font-size: 12px; }
+.cr-seats.is-low { color: #b45309; font-weight: 600; }
+.cr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+.cr-contact label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.cr-contact input { width: 100%; min-height: 46px; padding: 10px 12px; background: var(--surface-raised); color: var(--ink); border: 1px solid var(--border-strong); border-radius: 4px; font: inherit; }
+.cr-summary { position: sticky; top: 24px; border: 1px solid var(--line); border-top: 5px solid var(--green); border-radius: 8px; background: var(--surface); padding: 24px; display: grid; gap: 14px; min-width: 0; }
+.cr-picked { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.cr-picked > li { border-left: 3px solid var(--green); padding-left: 12px; }
+.cr-picked strong { display: block; font-size: 15px; }
+.cr-picked ul { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 2px; }
+.cr-picked ul li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.cr-picked .cr-time { font-size: 15px; }
+.cr-totals { margin: 0; display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.cr-totals div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.cr-totals dt { color: var(--muted); }
+.cr-totals dd { margin: 0; font-weight: 600; text-align: right; }
+.cr-totals .cr-grand { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; font-size: 20px; }
+.cr-totals .cr-grand dt { color: var(--ink); font-weight: 700; }
+.cr-totals .cr-grand dd { font-weight: 800; }
+.cr-summary .bank-option { margin: 0; }
+.cr-submit { width: 100%; min-height: 52px; justify-content: center; font-size: 16px; }
+.shop-success .cr-picked { margin-block: 18px; }
+@media (max-width: 900px) { .cr-grid { grid-template-columns: 1fr; } .cr-summary { position: static; } }
+@media (max-width: 600px) { .cr-two { grid-template-columns: 1fr; } .cr-step { padding: 18px 14px; } .cr-day-head { grid-template-columns: auto 1fr; } .cr-day-head .text-link { grid-column: 1 / -1; justify-self: start; } .cr-slots { grid-template-columns: 1fr; padding: 12px; } }
+/* Admin: courses tab */
+.admin-courses > .actions { align-items: flex-end; margin-bottom: 8px; }
+.admin-course-form { display: grid; gap: 12px; max-width: 760px; }
+.admin-course-form > label:not(.shop-checkbox), .admin-slot-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.admin-course-form input:not([type=checkbox]), .admin-course-form textarea, .admin-slot-form input { width: 100%; min-height: 44px; padding: 10px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); border-radius: 3px; font: inherit; }
+.admin-course-form textarea { min-height: 90px; resize: vertical; }
+.admin-course-day { border-left: 3px solid var(--green); padding-left: 14px; margin: 14px 0; }
+.admin-course-day h3 { font-size: 16px; margin: 0 0 6px; }
+.admin-course-day ul { list-style: none; padding: 0; margin: 0; }
+.admin-course-day li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; flex-wrap: wrap; }
+.admin-slot-form { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 10px; align-items: end; margin-top: 18px; }
+@media (max-width: 800px) { .admin-slot-form { grid-template-columns: 1fr 1fr; } }

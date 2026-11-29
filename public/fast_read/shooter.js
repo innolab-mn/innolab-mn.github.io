@@ -1,20 +1,26 @@
 import { profileStorage } from './profiles-store.js';
 import { beginnerWordIds, wordLetters, missingLetterIsCorrect, shooterStars, createShooterPlan, createSentenceShooterPlan, SHOOTER_RANKS, shooterRank } from './shooter-logic.js';
-import { answerFeedbackClip, shooterFeedbackClips, shooterWrongClips, shooterWordClip } from './shooter-audio.js';
+import { answerFeedbackClip, letterClip, shooterFeedbackClips, shooterWrongClips, shooterWordClip } from './shooter-audio.js';
+import { BEGINNER_STAGES, beginnerStageOpen, recommendedBeginnerStage, createBeginnerPlan, beginnerRoundScore } from './shooter-beginner.js';
 import { actionVerbClip, actionSentenceClip, actionTokenClip, playLearningAudio, stopLearningAudio } from './learning-audio.js';
 import { pauseControlMarkup } from './play-controls.js';
 import { drawRay, initShotStage, clearShotEffects, shotLauncherMarkup } from './shot-ray.js';
 
 const KEY = 'fast-read-shooter-v1';
-let saved = { learned: [], rounds: 0, best: 0 };
+let saved = { learned: [], rounds: 0, best: 0, beginnerBest: {} };
 try {
   const value = JSON.parse(profileStorage.getItem(KEY));
   if (Array.isArray(value?.learned)) saved.learned = [...new Set(value.learned.filter(id => typeof id === 'string'))];
   if (Number.isInteger(value?.rounds) && value.rounds >= 0) saved.rounds = value.rounds;
   if ([1, 2, 3].includes(value?.best)) saved.best = value.best;
+  for (const stage of BEGINNER_STAGES) {
+    const score = value?.beginnerBest?.[stage.id];
+    if (Number.isInteger(score) && score >= 0 && score <= 100) saved.beginnerBest[stage.id] = score;
+  }
 } catch { /* A new profile can play without storage. */ }
 let main, hooks, words, baseWords, verbs, round, events, rewardDialog;
-let moving = true, poolMode = 'starter', includeVerbs=false, gameMode='letters', sentenceLength='short';
+let moving = false, poolMode = 'starter', includeVerbs=false, gameMode='guided', sentenceLength='short';
+let beginnerStage = recommendedBeginnerStage(saved.beginnerBest);
 const $ = selector => main.querySelector(selector);
 
 function save() {
@@ -24,7 +30,8 @@ function save() {
 export function resetShooter() {
   stopWordAudio();
   round = null;
-  saved = { learned: [], rounds: 0, best: 0 };
+  saved = { learned: [], rounds: 0, best: 0, beginnerBest: {} };
+  beginnerStage = BEGINNER_STAGES[0].id;
   try { profileStorage.removeItem(KEY); } catch { /* The profile can still reset in memory. */ }
 }
 export function leaveShooter() {
@@ -44,7 +51,9 @@ function playWord(){
     return;
   }
   if($('.shoot-audio-status'))$('.shoot-audio-status').textContent='';
-  if(!playLearningAudio([currentWord().actionId?actionVerbClip(currentWord().actionId):shooterWordClip(currentWord().id)],true,audioError))audioError();
+  const clips = [currentWord().actionId?actionVerbClip(currentWord().actionId):shooterWordClip(currentWord().id)];
+  if (round.guide && (round.guide.showLetter || round.showHelp)) clips.unshift(letterClip(round.exercise.answer), 'assets/shooter-feedback/letter.mp3');
+  if(!playLearningAudio(clips,true,audioError))audioError();
 }
 function playFeedback(){
   if(!round||round.paused||!round.solved)return;
@@ -53,7 +62,9 @@ function playFeedback(){
     return;
   }
   if($('.shoot-audio-status'))$('.shoot-audio-status').textContent='';
-  const clips=shooterFeedbackClips(round.exercise.answer,currentWord().id);
+  const clips=round.guide?.firstOnly
+    ? [answerFeedbackClip(true), letterClip(round.exercise.answer), 'assets/shooter-feedback/letter.mp3', shooterWordClip(currentWord().id)]
+    : shooterFeedbackClips(round.exercise.answer,currentWord().id);
   if(currentWord().actionId)clips[3]=actionVerbClip(currentWord().actionId);
   if(!playLearningAudio(clips,true,audioError))audioError();
 }
@@ -82,18 +93,34 @@ function lobby() {
   round = null;
   const {count,rank}=shooterRank(saved.learned,words);
   const next=SHOOTER_RANKS[rank===null?0:rank+1];
-  main.innerHTML = `<section class="shoot-intro"><div><span class="eyebrow">ОНИЛООД · ҮСГЭЭ СОНГООД · ҮГ БҮТЭЭЕ</span><h1>Үсгийн <em>одон харваа</em></h1><p>Дутуу ганц үсгийг олж харваарай.<br><strong>а*в</strong> → а → <strong>аав</strong>!</p><div class="shoot-example" aria-label="а, дутуу үсэг, в"><span>а</span><span>*</span><span>в</span><b>✦</b></div></div><div class="shoot-mascot" aria-hidden="true"><span>✧</span><b>а</b><i>✦</i></div></section>
+  main.innerHTML = `<section class="shoot-intro"><div><span class="eyebrow">ОНИЛООД · ҮСГЭЭ СОНГООД · ҮГ БҮТЭЭЕ</span><h1>Үсгийн <em>одон харваа</em></h1><p>Зураг, үсгийг хараад хамт сонсъё.<br>Нэг үсгээс эхлээд бага багаар үг бүтээнэ.</p><div class="shoot-example" aria-label="А А В"><span>А</span><span>А</span><span>В</span><b>✦</b></div></div><div class="shoot-mascot" aria-hidden="true"><span>✧</span><b>а</b><i>✦</i></div></section>
     <div class="shoot-summary"><span><b>${count}</b> / ${words.length} бүтээсэн үг</span><span><b>${saved.rounds}</b> дуусгасан аялал</span><span><b>${saved.best ? '★'.repeat(saved.best) : '☆'}</b> шилдэг од</span></div><section class="shoot-rank" aria-label="Одон харвааны цол"><span class="shoot-rank-icon">${rank===null?'🏹':SHOOTER_RANKS[rank].icon}</span><div><small>ОДОН ХАРВААНЫ ЦОЛ · ${rank===null?'ЭХЭЛЦГЭЭЕ':`${rank+1} / 9`}</small><h2>${rank===null?'Эхний үгээ бүтээгээрэй':SHOOTER_RANKS[rank].name}</h2><p>${next?`Дараагийн цол: ${next.name} · ${next.min} өөр үг`:'Бүх цолыг хүртлээ!'}</p></div><details><summary>9 цолыг харах</summary><ol>${SHOOTER_RANKS.map(item=>`<li>${item.icon} ${item.name} · ${item.min} үг</li>`).join('')}</ol></details></section>
-    <section class="shoot-setup" aria-labelledby="shoot-setup-title"><h2 id="shoot-setup-title">Харваагаа бэлдье</h2><div class="shoot-options"><label>Тоглох үе <select id="shoot-mode"><option value="letters" ${gameMode==='letters'?'selected':''}>1 · Үсэг харваж үг бүтээе</option><option value="sentences" ${gameMode==='sentences'?'selected':''}>2 · Үг харваж өгүүлбэр бүтээе</option></select></label><label><input id="shoot-motion" type="checkbox" ${moving ? 'checked' : ''}> Бай хөвж хөдөлнө</label><label id="shoot-pool-setting">Үгийн багц <select id="shoot-pool" aria-label="Үгийн багц"><option value="starter" ${poolMode==='starter'?'selected':''}>Эхний 5 хялбар үг</option><option value="classic" ${poolMode==='classic'?'selected':''}>Эхний 20 үг</option><option value="extra" ${poolMode==='extra'?'selected':''}>Шинэ 20 үг</option><option value="all" ${poolMode==='all'?'selected':''}>Бүх ${baseWords.length} үг</option><option value="verbs" ${poolMode==='verbs'?'selected':''}>Зөвхөн үйл үг</option></select></label><label id="shoot-verbs-setting"><input id="shoot-verbs" type="checkbox" ${includeVerbs?'checked':''}> Үйл үгсийг нэмэх (${verbs.length})</label><label id="shoot-length-setting">Өгүүлбэрийн урт <select id="shoot-length"><option value="short" ${sentenceLength==='short'?'selected':''}>3 үгтэй</option><option value="long" ${sentenceLength==='long'?'selected':''}>4 үгтэй</option></select></label></div><button id="shoot-start" class="primary-button">Харваж эхлэх ✦</button></section>
-    <aside class="lesson-guide shoot-guide"><strong>Яаж тоглох вэ?</strong><p>1-р үед дутуу үсгийг харваж үг бүтээнэ. 2-р үед зургийг ажиглаж, тохирох үгсийг эхнээс нь дараалан харваж өгүүлбэр бүтээнэ. Өгүүлбэрээ сонсож болно. Үсэг харваж бүтээсэн өөр өөр үг цолын ахицад тооцогдоно. Хугацааны шахалтгүй.</p></aside>`;
+    <section class="shoot-setup" aria-labelledby="shoot-setup-title"><h2 id="shoot-setup-title">Харваагаа бэлдье</h2>${beginnerMenu()}<div class="shoot-options"><label>Тоглох горим <select id="shoot-mode"><option value="guided" ${gameMode==='guided'?'selected':''}>Анх үсэг сурч байна</option><option value="letters" ${gameMode==='letters'?'selected':''}>Дутуу үсгийн сорил</option><option value="sentences" ${gameMode==='sentences'?'selected':''}>Үг харваж өгүүлбэр бүтээе</option></select></label><label id="shoot-motion-setting"><input id="shoot-motion" type="checkbox" ${moving ? 'checked' : ''}> Бай хөвж хөдөлнө</label><label id="shoot-pool-setting">Үгийн багц <select id="shoot-pool" aria-label="Үгийн багц"><option value="starter" ${poolMode==='starter'?'selected':''}>Эхний 5 хялбар үг</option><option value="classic" ${poolMode==='classic'?'selected':''}>Эхний 20 үг</option><option value="extra" ${poolMode==='extra'?'selected':''}>Шинэ 20 үг</option><option value="all" ${poolMode==='all'?'selected':''}>Бүх ${baseWords.length} үг</option><option value="verbs" ${poolMode==='verbs'?'selected':''}>Зөвхөн үйл үг</option></select></label><label id="shoot-verbs-setting"><input id="shoot-verbs" type="checkbox" ${includeVerbs?'checked':''}> Үйл үгсийг нэмэх (${verbs.length})</label><label id="shoot-length-setting">Өгүүлбэрийн урт <select id="shoot-length"><option value="short" ${sentenceLength==='short'?'selected':''}>3 үгтэй</option><option value="long" ${sentenceLength==='long'?'selected':''}>4 үгтэй</option></select></label></div><button id="shoot-start" class="primary-button">Харваж эхлэх ✦</button></section>
+    <aside class="lesson-guide shoot-guide"><strong>Яаж тоглох вэ?</strong><p>Эхний шатанд ганц үсгийг хараад харвана. Дараа нь хоёр үсгээс сонгож, үгийн үсгүүдийг эхнээс нь дараалан олно. Зөв үсгээ сонсож, тусламж авч болно. Шат бүрийг хүссэнээрээ давтаарай.</p></aside>`;
   $('#shoot-motion').onchange = event => { moving = event.target.checked; };
-  const updateOptions=()=>{const sentence=gameMode==='sentences';$('#shoot-pool-setting').hidden=sentence;$('#shoot-verbs-setting').hidden=sentence||poolMode==='verbs';$('#shoot-length-setting').hidden=!sentence;};
+  const updateOptions = () => {
+    const guided = gameMode === 'guided';
+    const sentence = gameMode === 'sentences';
+    $('#shoot-beginner-setting').hidden = !guided;
+    $('#shoot-motion-setting').hidden = guided;
+    $('#shoot-pool-setting').hidden = guided || sentence;
+    $('#shoot-verbs-setting').hidden = guided || sentence || poolMode === 'verbs';
+    $('#shoot-length-setting').hidden = !sentence;
+    $('#shoot-start').hidden = guided;
+  };
+  main.querySelectorAll('[data-beginner-stage]').forEach(button => button.onclick = () => {
+    if (!beginnerStageOpen(button.dataset.beginnerStage, saved.beginnerBest)) return;
+    beginnerStage = button.dataset.beginnerStage;
+    lobby();
+  });
+  $('#shoot-beginner-start').onclick = () => startBeginner(beginnerStage);
   $('#shoot-mode').onchange=event=>{gameMode=event.target.value;updateOptions();};
   $('#shoot-pool').onchange = event => { poolMode = event.target.value;updateOptions(); };
   $('#shoot-verbs').onchange=event=>{includeVerbs=event.target.checked;};
   $('#shoot-length').onchange=event=>{sentenceLength=event.target.value;};
   updateOptions();
   $('#shoot-start').onclick = () => {
+    if (gameMode === 'guided') { startBeginner(beginnerStage); return; }
     if(gameMode==='sentences'){
       const plan=createSentenceShooterPlan(hooks.actions,sentenceLength);
       round={mode:'sentences',plan,index:0,step:0,choice:null,mistakes:0,solved:false,paused:false,finished:false,length:sentenceLength};
@@ -106,22 +133,49 @@ function lobby() {
     drawRound(); window.scrollTo(0, 0);
   };
 }
+function beginnerMenu() {
+  const selected = BEGINNER_STAGES.find(stage => stage.id === beginnerStage);
+  return `<div class="shoot-beginner-menu" id="shoot-beginner-setting">
+    <p>Гурван танил зурагтай богино дасгал. 80% буюу түүнээс олон зөв хариулбал дараагийн шат нээгдэнэ.</p>
+    <button type="button" class="primary-button" id="shoot-beginner-start">${selected.title} →</button>
+    <details class="shoot-stage-picker"><summary>Шатаа сонгох</summary><div class="shoot-beginner-stages">${BEGINNER_STAGES.map((stage, index) => {
+      const open = beginnerStageOpen(stage.id, saved.beginnerBest);
+      return `<button type="button" data-beginner-stage="${stage.id}" aria-pressed="${beginnerStage === stage.id}" ${open ? '' : 'disabled'}>
+        <strong>${index + 1}. ${stage.title}</strong><span>${stage.description}</span>
+        <small>${open ? `${stage.targets} бай · ${saved.beginnerBest[stage.id] ?? 0}%` : 'Өмнөх шатаа давтаад нээгээрэй'}</small>
+      </button>`;
+    }).join('')}</div></details>
+  </div>`;
+}
+function startBeginner(id) {
+  if (!beginnerStageOpen(id, saved.beginnerBest)) return;
+  const guide = BEGINNER_STAGES.find(stage => stage.id === id);
+  const plan = createBeginnerPlan(baseWords, id);
+  beginnerStage = id;
+  round = { mode:'guided', guide, plan, pool:plan.map(item=>item.word), index:0, letterStep:0, choice:null, mistakes:0, solved:false, paused:false, finished:false };
+  drawRound();
+  window.scrollTo(0, 0);
+}
 function currentWord() { return round.pool[round.index]; }
 function drawRound() {
   stopWordAudio();
   const word = currentWord();
-  const length=wordLetters(word.text).length;
+  const length=round.plan[round.index].steps.length;
   const task=round.plan[round.index].steps[round.letterStep];
   round.exercise = task.exercise;
   const targets = task.targets;
   round.choice = null; round.solved = false; round.paused = false;
-  main.innerHTML = `<section class="shoot-game"><header class="shoot-toolbar"><button class="kid-control kid-control-back" id="shoot-exit"><span class="kid-control-icon" aria-hidden="true">←</span><span>Буцах</span></button><span>Үг <b>${round.index + 1} / ${round.pool.length}</b></span><button class="kid-control kid-control-pause" id="shoot-pause">${pauseControlMarkup(false)}</button></header><div class="shoot-progress" aria-label="Аяллын ахиц"><span style="width:${round.index / round.pool.length * 100}%"></span></div>
-    <div class="shoot-prompt"><img src="${word.image}" alt="Дутуу үсгийг нь олох зураг"><div><span class="eyebrow">ҮСЭГ ${round.letterStep+1} / ${length} · НЭГ ҮСЭГ ДУТУУ</span><h1>Дутуу үсгийг олъё</h1><p>Үгийн бүх үсгийг ээлжлэн харвана</p><button class="shoot-audio-button" type="button" id="shoot-audio">🔊 Үгийг сонсох</button><small class="shoot-audio-status" role="status"></small></div></div>
-    <div class="shoot-slots" role="group" aria-label="Дутуу үсэгтэй үг"></div>
-    <div class="shoot-stage ${moving ? '' : 'is-still'}" style="--shoot-columns:${targets.length > 6 ? 4 : 3}"><span class="shoot-sky-star star-one" aria-hidden="true">✦</span><span class="shoot-sky-star star-two" aria-hidden="true">✧</span><span class="shoot-sky-star star-three" aria-hidden="true">✦</span><div class="shoot-targets" aria-label="Харвах үсгүүд">${targets.map((letter, index) => `<button class="shoot-target tone-${index % 4}" data-shoot-letter="${letter}" style="--float-delay:${-index * 0.7}s;--float-duration:${4 + index % 3}s" aria-label="${letter} үсгийг харвах"><span>${letter}</span><small aria-hidden="true">✧</small></button>`).join('')}</div>${shotLauncherMarkup()}<div class="shoot-paused" hidden role="region" aria-label="Харваа түр зогссон"><div class="kid-pause-card"><span class="kid-pause-symbol" aria-hidden="true">Ⅱ</span><b>Харваа түр зогслоо</b><p>Бэлэн болмогц үргэлжлүүлээрэй.</p><div class="kid-pause-actions"><button id="shoot-resume" class="kid-control kid-control-resume">${pauseControlMarkup(true)}</button><button id="shoot-paused-exit" class="kid-control kid-control-back"><span class="kid-control-icon" aria-hidden="true">←</span><span>Буцах</span></button></div></div></div></div>
-    <div class="shoot-feedback" role="status" aria-live="polite"></div><div class="shoot-controls"><button id="shoot-next" class="primary-button" hidden>${round.letterStep+1<length?'Дараагийн үсэг →':round.index + 1 === round.pool.length ? 'Амжилтаа харах ✦' : 'Дараагийн үг →'}</button></div><p class="shoot-keyboard">Үсэг бүр товчтой. Tab-аар сонгоод Enter эсвэл зайгаар харваж болно.</p></section>`;
+  round.retried = false; round.helped = false; round.showHelp = false;
+  const promptTitle = round.guide?.showLetter ? 'Ижил үсгийг харваарай' : 'Дутуу үсгийг олъё';
+  const promptNote = round.guide ? round.guide.description : 'Үгийн бүх үсгийг ээлжлэн харвана';
+  main.innerHTML = `<section class="shoot-game${round.guide ? ' shoot-guided' : ''}"><header class="shoot-toolbar"><button class="kid-control kid-control-back" id="shoot-exit"><span class="kid-control-icon" aria-hidden="true">←</span><span>Буцах</span></button><span>Үг <b>${round.index + 1} / ${round.pool.length}</b></span><button class="kid-control kid-control-pause" id="shoot-pause">${pauseControlMarkup(false)}</button></header><div class="shoot-progress" aria-label="Аяллын ахиц"><span style="width:${round.index / round.pool.length * 100}%"></span></div>
+    <div class="shoot-prompt"><img src="${word.image}" alt="Дутуу үсгийг нь олох зураг"><div><span class="eyebrow">${round.guide ? round.guide.title : `ҮСЭГ ${round.letterStep+1} / ${length} · НЭГ ҮСЭГ ДУТУУ`}</span><h1>${promptTitle}</h1><p>${promptNote}</p><button class="shoot-audio-button" type="button" id="shoot-audio">🔊 Сонсох</button><small class="shoot-audio-status" role="status"></small></div></div>
+    <div class="shoot-reference" ${round.guide ? '' : 'hidden'}></div><div class="shoot-slots" role="group" aria-label="Дутуу үсэгтэй үг"></div>
+    <div class="shoot-stage ${moving && !round.guide ? '' : 'is-still'}" style="--shoot-columns:${Math.min(targets.length, targets.length > 6 ? 4 : 3)}"><span class="shoot-sky-star star-one" aria-hidden="true">✦</span><span class="shoot-sky-star star-two" aria-hidden="true">✧</span><span class="shoot-sky-star star-three" aria-hidden="true">✦</span><div class="shoot-targets" aria-label="Харвах үсгүүд">${targets.map((letter, index) => `<button class="shoot-target tone-${index % 4}" data-shoot-letter="${letter}" style="--float-delay:${-index * 0.7}s;--float-duration:${4 + index % 3}s" aria-label="${round.guide ? letter.toLocaleUpperCase('mn') : letter} үсгийг харвах"><span>${round.guide ? letter.toLocaleUpperCase('mn') : letter}</span><small aria-hidden="true">✧</small></button>`).join('')}</div>${shotLauncherMarkup()}<div class="shoot-paused" hidden role="region" aria-label="Харваа түр зогссон"><div class="kid-pause-card"><span class="kid-pause-symbol" aria-hidden="true">Ⅱ</span><b>Харваа түр зогслоо</b><p>Бэлэн болмогц үргэлжлүүлээрэй.</p><div class="kid-pause-actions"><button id="shoot-resume" class="kid-control kid-control-resume">${pauseControlMarkup(true)}</button><button id="shoot-paused-exit" class="kid-control kid-control-back"><span class="kid-control-icon" aria-hidden="true">←</span><span>Буцах</span></button></div></div></div></div>
+    <div class="shoot-feedback" role="status" aria-live="polite"></div><div class="shoot-controls">${round.guide ? '<button type="button" id="shoot-help" class="secondary-button">💡 Хамт олъё</button>' : ''}<button id="shoot-next" class="primary-button" hidden>${round.letterStep+1<length?'Дараагийн үсэг →':round.index + 1 === round.pool.length ? 'Амжилтаа харах ✦' : 'Дараагийн үг →'}</button></div><p class="shoot-keyboard">Үсэг бүр товчтой. Tab-аар сонгоод Enter эсвэл зайгаар харваж болно.</p></section>`;
   main.querySelectorAll('[data-shoot-letter]').forEach(button => button.onclick = () => shoot(button));
   initShotStage($('.shoot-stage'));
+  if (round.guide) $('#shoot-help').onclick = () => showBeginnerHelp();
   $('#shoot-next').onclick = () => {
     if (!round.solved) return;
     if (++round.letterStep < length) { drawRound(); return; }
@@ -138,21 +192,39 @@ function drawRound() {
 }
 function update() {
   const exercise = round.exercise;
+  const display = letter => round.guide ? letter.toLocaleUpperCase('mn') : letter;
+  if (round.guide) {
+    const showLetter = round.guide.showLetter || round.showHelp;
+    const showWord = !round.guide.firstOnly && (round.guide.showWord || round.showHelp || round.solved);
+    $('.shoot-reference').innerHTML = `${showLetter ? `<div class="shoot-model-letter"><small>Энэ үсгийг олъё</small><strong>${display(exercise.answer)}</strong></div>` : ''}
+      ${showWord ? `<div class="shoot-model-word" aria-label="Загвар үг: ${currentWord().text}">${exercise.letters.map((letter,index)=>`<span class="${index===exercise.index?'is-current':''}">${display(letter)}</span>`).join('')}</div>` : ''}`;
+  }
   $('.shoot-slots').innerHTML = exercise.letters.map((letter, index) => {
     const gap = index === exercise.index;
-    return `<span class="shoot-slot ${gap ? 'is-gap' : 'is-filled'} ${round.solved ? 'is-correct' : ''}">${gap && !round.solved ? '<i aria-hidden="true">*</i>' : letter}</span>`;
+    const show = round.solved || !gap || round.guide?.firstOnly;
+    return `<span class="shoot-slot ${gap ? 'is-gap' : 'is-filled'} ${round.solved ? 'is-correct' : ''}">${show ? display(letter) : '<i aria-hidden="true">★</i>'}</span>`;
   }).join('');
-  $('.shoot-slots').setAttribute('aria-label', round.solved ? `Зөв үг: ${exercise.letters.join('')}` : `Үсгүүд: ${exercise.letters.map((letter,index) => index === exercise.index ? 'дутуу үсэг' : letter).join(', ')}`);
-  main.querySelectorAll('[data-shoot-letter]').forEach(button => { button.disabled = round.paused || round.solved; });
+  $('.shoot-slots').setAttribute('aria-label', round.guide?.firstOnly ? `Загвар үг: ${exercise.letters.join('')}` : round.solved ? `Зөв үг: ${exercise.letters.join('')}` : `Үсгүүд: ${exercise.letters.map((letter,index) => index === exercise.index ? 'дутуу үсэг' : letter).join(', ')}`);
+  main.querySelectorAll('[data-shoot-letter]').forEach(button => { button.disabled = round.paused || round.solved || (round.guide && button.classList.contains('was-wrong')); });
   $('#shoot-next').hidden = !round.solved;
   $('#shoot-next').disabled = round.paused;
   $('#shoot-audio').disabled = round.paused;
-  if (round.choice === null) $('.shoot-feedback').textContent = 'Одтой нүдэнд ямар үсэг орох вэ? Тэр үсгээ харваарай.';
+  if (round.guide) $('#shoot-help').disabled = round.paused || round.solved;
+  if (round.choice === null) $('.shoot-feedback').textContent = round.guide ? 'Үсгээ сонсоод, ижил үсэгт хүрээрэй.' : 'Одтой нүдэнд ямар үсэг орох вэ? Тэр үсгээ харваарай.';
+}
+function showBeginnerHelp(play = true) {
+  if (!round?.guide || round.paused || round.solved) return;
+  if (!round.guide.showLetter && !round.retried && !round.helped) round.mistakes++;
+  round.helped = true;
+  round.showHelp = true;
+  update();
+  $('.shoot-feedback').textContent = 'Хамт харъя. Том үсэгтэй ижил үсгийг олоорой.';
+  if (play) playWord();
 }
 function shoot(button) {
-  if (!round || round.paused || round.solved) return;
+  if (!round || round.paused || round.solved || button.disabled) return;
   round.choice = button.dataset.shootLetter;
-  main.querySelectorAll('.was-wrong').forEach(target => target.classList.remove('was-wrong'));
+  if (!round.guide) main.querySelectorAll('.was-wrong').forEach(target => target.classList.remove('was-wrong'));
   drawRay(button, $('.shoot-stage'), missingLetterIsCorrect(round.exercise, round.choice));
   check(button);
 }
@@ -162,13 +234,15 @@ function check(button) {
     round.solved = true;
     button.classList.add('was-correct');
     const before=shooterRank(saved.learned,words).rank;
-    if(round.letterStep+1===round.exercise.letters.length) {
+    if(!round.guide?.firstOnly && round.letterStep+1===round.plan[round.index].steps.length) {
       saved.learned = [...new Set([...saved.learned, currentWord().id])]; save();
     }
     const after=shooterRank(saved.learned,words).rank;
     update();
     $('.shoot-feedback').className = 'shoot-feedback is-success';
-    $('.shoot-feedback').textContent = `✦ Зөв! «${round.choice}» үсэг орж «${round.exercise.letters.join('')}» боллоо!`;
+    $('.shoot-feedback').textContent = round.guide?.firstOnly
+      ? `✦ Зөв байна! ${round.choice.toLocaleUpperCase('mn')} үсэг · ${currentWord().text}`
+      : `✦ Зөв! «${round.choice}» үсэг орж «${round.exercise.letters.join('')}» боллоо!`;
     $('.shoot-stage').classList.add('is-solved');
     $('.shoot-prompt img').alt = currentWord().text;
     $('#shoot-audio').textContent='🔊 Хариуг дахин сонсох';
@@ -176,13 +250,19 @@ function check(button) {
     playFeedback();
     if(after!==null&&(before===null||after>before))celebrateShooter(after);
   } else {
-    round.mistakes++;
+    if (!round.guide || (!round.retried && !round.helped)) round.mistakes++;
+    round.retried = true;
     button.classList.add('was-wrong');
     $('.shoot-feedback').className = 'shoot-feedback is-retry';
-    $('.shoot-feedback').textContent = `«${round.choice}» тохирохгүй байна. Дутуу үсгийг дахин онилоорой!`;
+    if (round.guide) {
+      showBeginnerHelp(false);
+      button.disabled = true;
+      $('.shoot-feedback').textContent = 'Дахин оролдъё. Томоор харуулсан үсгийг олоорой.';
+    } else $('.shoot-feedback').textContent = `«${round.choice}» тохирохгүй байна. Дутуу үсгийг дахин онилоорой!`;
     $('#shoot-audio').textContent='🔊 Хариуг дахин сонсох';
-    $('#shoot-audio').onclick=playWrongFeedback;
-    playWrongFeedback();
+    $('#shoot-audio').onclick=round.guide ? playWord : playWrongFeedback;
+    if (round.guide) sentenceAudio([answerFeedbackClip(false),letterClip(round.exercise.answer),'assets/shooter-feedback/letter.mp3',shooterWordClip(currentWord().id)]);
+    else playWrongFeedback();
   }
 }
 function sentenceAudio(paths,manual=false){
@@ -273,7 +353,30 @@ function finish() {
   round.finished = true;
   const stars = shooterStars(round.mistakes);
   saved.rounds++; saved.best = Math.max(saved.best, stars); save();
+  if (round.guide) { finishBeginner(stars); return; }
   main.innerHTML = `<section class="shoot-finish"><span class="eyebrow">ҮСГИЙН ОДОН ХАРВАА</span><div class="shoot-finish-star" aria-hidden="true">✦</div><h1>${round.pool.length} үгээ бүтээлээ!</h1><div class="shoot-earned" aria-label="${stars} од">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div><p>Дутуу үсгүүдийг зөв олж чадлаа.<br>${round.mistakes ? `${round.mistakes} удаа засаад, бүх үгээ гүйцээлээ.` : 'Бүх дутуу үсгийг эхний харвалтаар зөв оллоо!'}</p><div class="shoot-word-recap">${round.pool.map(word => `<span>${word.text.toLocaleLowerCase('mn')}</span>`).join('')}</div><button id="shoot-again" class="primary-button">Дахин харвах ↻</button><a href="#home" class="secondary-button">Миний аялал</a></section>`;
+  $('#shoot-again').onclick = lobby;
+  window.scrollTo(0, 0);
+}
+function finishBeginner(stars) {
+  const stage = round.guide;
+  const percent = beginnerRoundScore(round.plan, round.mistakes);
+  saved.beginnerBest[stage.id] = Math.max(saved.beginnerBest[stage.id] || 0, percent);
+  save();
+  const next = BEGINNER_STAGES[BEGINNER_STAGES.indexOf(stage) + 1];
+  const nextOpen = next && beginnerStageOpen(next.id, saved.beginnerBest);
+  main.innerHTML = `<section class="shoot-finish">
+    <div class="shoot-finish-star" aria-hidden="true">✦</div>
+    <h1>Чи хичээллээд дууслаа!</h1><h2>${stage.title}</h2>
+    <div class="shoot-earned" aria-label="${stars} од">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+    <p>${percent}% · Эхний оролдлогоор, тусламжгүй зөв олсон үсэг<br>
+    ${nextOpen ? 'Дараагийн шат нээгдлээ!' : next ? 'Ижил шатаа дахин тоглож болно. 80% зөв бол дараагийн шат нээгдэнэ.' : 'Бүх шатаар хичээллэлээ. Танил үсгүүдээ хүссэн үедээ давтаарай.'}</p>
+    <button type="button" id="shoot-repeat-stage" class="primary-button">Дахин тоглох ↻</button>
+    ${nextOpen ? '<button type="button" id="shoot-next-stage" class="primary-button">Дараагийн шат →</button>' : ''}
+    <button type="button" id="shoot-again" class="secondary-button">Шатаа сонгох</button>
+  </section>`;
+  $('#shoot-repeat-stage').onclick = () => startBeginner(stage.id);
+  if (nextOpen) $('#shoot-next-stage').onclick = () => startBeginner(next.id);
   $('#shoot-again').onclick = lobby;
   window.scrollTo(0, 0);
 }

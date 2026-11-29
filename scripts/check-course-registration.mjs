@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite();
+await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;
+create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb,email_confirmed_at timestamptz);
+create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+grant usage on schema auth to authenticated,anon;`);
+for(const f of ['202610220001_members.sql','202610240001_shop_roles.sql','202611290001_course_registration.sql'])
+  await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
+const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'];
+for(const [i,id] of ids.entries())await db.query(`insert into auth.users values($1,$2,$3,now())`,[id,`u${i}@example.test`,JSON.stringify({username:`user${i}`,first_name:'Нэр',last_name:'Овог'})]);
+await db.query(`insert into private.member_roles values($1,'admin')`,[ids[0]]);
+async function as(role,id,sql,params=[]){await db.exec('begin');try{await db.exec(`set local role ${role}`);await db.query("select set_config('request.jwt.claim.sub',$1,true)",[id||'']);const r=await db.query(sql,params);await db.exec('commit');return r;}catch(e){await db.exec('rollback');throw e;}}
+// Move the demo schedule into the future so the check does not depend on today's date.
+await db.exec(`update public.course_slots set slot_date = slot_date + ((current_date - date '2026-11-29') + 28)`);
+const slots=(await as('anon',null,"select id,price,capacity from public.course_slots where course_id='demo' order by slot_date,start_time")).rows;
+assert.equal(slots.length,9,'anon can read the published demo schedule');
+assert.equal((await as('anon',null,"select * from public.course_offerings")).rows.length,1);
+await assert.rejects(as('anon',null,"insert into public.course_offerings(id,title) values('fake','Fake')"),/permission denied/);
+await assert.rejects(as('authenticated',ids[1],"insert into public.course_offerings(id,title) values('fake','Fake')"),/row-level security/);
+await as('authenticated',ids[0],"insert into public.course_offerings(id,title,published) values('hidden','Нууц хичээл',false)");
+assert.equal((await as('anon',null,"select * from public.course_offerings where id='hidden'")).rows.length,0,'unpublished courses are hidden');
+const sql='select public.register_for_course($1,$2,$3,$4,$5,$6,$7,$8,$9) as r';
+const rid=n=>`20000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+const pick=[slots[0].id,slots[1].id];
+const total=(Number(slots[0].price)+Number(slots[1].price))*2;
+const args=(n,extra={})=>{const a={people:2,slots:pick,total,phone:'9911 2233',...extra};return [rid(n),'demo',a.people,'Бат','Болд',a.phone,'bold@example.test',a.slots,a.total];};
+await assert.rejects(as('anon',null,sql,args(1,{total:1})),/price_changed/);
+await assert.rejects(as('anon',null,sql,args(1,{people:6})),/invalid_people/);
+await assert.rejects(as('anon',null,sql,args(1,{slots:[pick[0],pick[0]]})),/invalid_slots/);
+await assert.rejects(as('anon',null,sql,args(1,{phone:'abc'})),/invalid_registration/);
+const guest=(await as('anon',null,sql,args(1))).rows[0].r;
+assert.equal(Number(guest.total),total);
+assert.deepEqual((await as('anon',null,sql,args(1))).rows[0].r,guest,'retry is idempotent');
+await assert.rejects(as('anon',null,"select * from public.course_registrations"),/permission denied/);
+const avail=(await as('anon',null,"select * from public.course_slot_availability('demo')")).rows.find(r=>r.slot_id===slots[0].id);
+assert.equal(avail.booked,2);assert.equal(avail.remaining,slots[0].capacity-2);
+await as('authenticated',ids[1],sql,args(2,{people:1,slots:[slots[2].id],total:Number(slots[2].price),phone:'88112233'}));
+assert.equal((await as('authenticated',ids[1],"select * from public.course_registrations")).rows.length,1,'members see only their own');
+assert.equal((await as('authenticated',ids[0],"select * from public.course_registrations")).rows.length,2,'staff see all');
+// Capacity
+await as('authenticated',ids[0],"update public.course_slots set capacity=3 where id=$1",[slots[0].id]);
+await assert.rejects(as('anon',null,sql,args(3,{phone:'77112233'})),/slot_full/);
+await assert.rejects(as('authenticated',ids[1],"select public.admin_course_registration_status($1,'paid')",[rid(1)]),/forbidden/);
+await as('authenticated',ids[0],"select public.admin_course_registration_status($1,'cancelled')",[rid(1)]);
+assert.equal((await as('anon',null,"select * from public.course_slot_availability('demo')")).rows.find(r=>r.slot_id===slots[0].id).remaining,3,'cancelled seats are released');
+await assert.rejects(as('authenticated',ids[0],"delete from public.course_slots where id=$1",[slots[0].id]),/foreign key/);
+for(let n=10;n<14;n++)await as('anon',null,sql,args(n,{people:1,slots:[slots[3].id],total:Number(slots[3].price),phone:'66112233'}));
+await as('anon',null,sql,args(14,{people:1,slots:[slots[3].id],total:Number(slots[3].price),phone:'66112233'}));
+await assert.rejects(as('anon',null,sql,args(15,{people:1,slots:[slots[3].id],total:Number(slots[3].price),phone:'66112233'})),/rate_limited/);
+await db.exec(`update public.course_slots set slot_date = current_date - 3 where id='${slots[4].id}'`);
+await assert.rejects(as('anon',null,sql,args(16,{people:1,slots:[slots[4].id],total:Number(slots[4].price),phone:'55112233'})),/slot_past/);
+console.log('PASS course registration: public published schedule; staff-only course management; guest and member sign-up; server-calculated totals; idempotency; capacity; cancellations release seats; past slots; rate limits; private registrations.');

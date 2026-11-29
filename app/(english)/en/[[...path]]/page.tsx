@@ -20,6 +20,7 @@ import * as ResetPassword from "@/app/_pages/reset-password";
 import * as Cart from '@/app/_pages/cart';
 import * as Admin from '@/app/_pages/admin';
 import * as Donation from '@/app/_pages/donation';
+import * as CourseRegister from '@/app/_pages/course-register';
 import { translatedMetadata } from "@/lib/i18n";
 
 export const dynamic = "force-static";
@@ -48,6 +49,7 @@ const details: Record<string, any> = {
   products: Product,
   projects: Project,
   posts: Post,
+  course_register: CourseRegister,
 };
 type Props = { params: Promise<{ path?: string[] }> };
 function resolve(parts: string[]) {
