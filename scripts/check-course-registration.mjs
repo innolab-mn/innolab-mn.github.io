@@ -6,7 +6,7 @@ await db.exec(`create role anon;create role authenticated;create role service_ro
 create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb,email_confirmed_at timestamptz);
 create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
 grant usage on schema auth to authenticated,anon;`);
-for(const f of ['202610220001_members.sql','202610240001_shop_roles.sql','202611290001_course_registration.sql','202611290002_course_groups.sql','202611290003_course_content_link.sql'])
+for(const f of ['202610220001_members.sql','202610240001_shop_roles.sql','202611290001_course_registration.sql','202611290002_course_groups.sql','202611290003_course_content_link.sql','202611290004_seats_on_payment.sql'])
   await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
 const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'];
 for(const [i,id] of ids.entries())await db.query(`insert into auth.users values($1,$2,$3,now())`,[id,`u${i}@example.test`,JSON.stringify({username:`user${i}`,first_name:'Нэр',last_name:'Овог'})]);
@@ -35,12 +35,23 @@ await as('service_role',null,sql,args(2,{user:ids[1],people:1,total:price,phone:
 assert.equal((await as('authenticated',ids[1],'select * from public.course_registrations')).rows.length,1,'members see their own');
 assert.equal((await as('authenticated',ids[0],'select * from public.course_registrations')).rows.length,2,'staff see all');
 await assert.rejects(as('anon',null,'select * from public.course_registrations'),/permission denied/);
-assert.equal((await as('anon',null,"select * from public.course_group_availability('demo')")).rows.find(r=>r.group_id===g.id).remaining,g.capacity-3);
+const left=async()=>(await as('anon',null,"select * from public.course_group_availability('demo')")).rows.find(r=>r.group_id===g.id).remaining;
+const setStatus=(n,st)=>as('authenticated',ids[0],"select public.admin_course_registration_status($1,$2)",[rid(n),st]);
+assert.equal(await left(),g.capacity,'unpaid registrations hold no seats');
 await as('authenticated',ids[0],'update public.course_groups set capacity=4 where id=$1',[g.id]);
-await assert.rejects(as('service_role',null,sql,args(3,{phone:'77112233'})),/group_full/);
-await as('authenticated',ids[0],"select public.admin_course_registration_status($1,'cancelled')",[rid(1)]);
 await as('service_role',null,sql,args(3,{phone:'77112233'}));
+assert.equal(await left(),4,'anyone can register beyond the capacity while seats are unpaid');
+await assert.rejects(as('authenticated',ids[1],"select public.admin_course_registration_status($1,'paid')",[rid(1)]),/forbidden/);
+await setStatus(1,'paid'); await setStatus(2,'paid');
+assert.equal(await left(),1,'paid registrations take seats');
+await assert.rejects(setStatus(3,'paid'),/group_full/,'payments cannot overfill the class');
+await setStatus(1,'cancelled');
+assert.equal(await left(),3,'cancelling a paid registration frees its seats');
+await setStatus(3,'paid');
+await as('service_role',null,sql,args(5,{people:1,total:price,phone:'66112233'})); await setStatus(5,'paid');
+assert.equal(await left(),0);
+await assert.rejects(as('service_role',null,sql,args(6,{people:1,total:price,phone:'44112233'})),/group_full/,'a class filled by payments takes no more sign-ups');
 await assert.rejects(as('authenticated',ids[0],'delete from public.course_groups where id=$1',[g.id]),/foreign key/);
 await db.exec(`update public.course_groups set start_date = current_date - 1 where id='${groups[1].id}'`);
 await assert.rejects(as('service_role',null,sql,args(4,{group:groups[1].id,people:1,total:Number(groups[1].price),phone:'55112233'})),/group_started/);
-console.log('PASS course classes: public published classes; staff-only management; weekday/time validation; captcha-only registration path; guest and member sign-up; server-calculated totals; idempotency; capacity; cancellations; started classes closed; private registrations.');
+console.log('PASS course classes: public published classes; staff-only management; weekday/time validation; captcha-only registration path; guest and member sign-up; server-calculated totals; idempotency; seats taken only on confirmed payment; payments cannot overfill; cancellations; started classes closed; private registrations.');

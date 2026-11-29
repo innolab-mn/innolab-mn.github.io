@@ -146,5 +146,12 @@
   .event-decoration .ny-tree { width: 80px; height: 80px; left: 0; bottom: 2px; opacity: .85; }
   .event-decoration .ny-snowman { width: 46px; height: 67px; bottom: 8px; opacity: .8; }
 }
+/* Phones: on pages with forms, lists to read or checkout, the corner figures would sit on inputs,
+   prices and the submit button, so keep only the garland and move the pause control up beside it. */
+@media (max-width: 600px) {
+  :root:has(main form, .shop-page) .event-decoration .ny-tree, :root:has(main form, .shop-page) .event-decoration .ny-snowman,
+  :root:has(main form, .shop-page) .event-decoration .halloween-pumpkin, :root:has(main form, .shop-page) .event-decoration .halloween-ghost { display: none; }
+  :root:has(main form, .shop-page) .event-decoration .decoration-motion-toggle, :root:has(main form, .shop-page) .event-decoration .decoration-motion-control { top: 86px; bottom: auto; right: 4px; width: 26px; height: 26px; }
+}
 @media (prefers-reduced-motion: reduce) { .event-decoration[data-event-decoration] .new-year-scene * { animation: none !important; } }
 @media print { .event-decoration { display: none; } }

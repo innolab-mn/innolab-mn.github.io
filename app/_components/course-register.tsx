@@ -30,6 +30,7 @@ export default function CourseRegister({ locale, courseId, catalog = [] }: { loc
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [revision, setRevision] = useState(0);
   const request = useRef<string | null>(null); const dirty = useRef(false);
+  const summaryRef = useRef<HTMLElement | null>(null); const [summaryInView, setSummaryInView] = useState(false);
 
   // The 404 fallback opens courses created after the last build; read the id from the URL.
   useEffect(() => {
@@ -51,7 +52,14 @@ export default function CourseRegister({ locale, courseId, catalog = [] }: { loc
   useEffect(() => {
     if (member && !dirty.current) { setLastName(member.lastName); setFirstName(member.firstName); setPhone(member.phone); setEmail(member.email); }
   }, [member]);
-  useEffect(() => { if (receipt) document.getElementById('course-register-success')?.focus(); }, [receipt]);
+  useEffect(() => { if (receipt) { window.scrollTo(0, 0); document.getElementById('course-register-success')?.focus(); } }, [receipt]);
+  useEffect(() => {
+    const node = summaryRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setSummaryInView(entry.isIntersecting), { rootMargin: '0px 0px -80px 0px' });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [state, receipt]);
 
   const linked = course?.content_slug ? catalog.find(c => c.slug === course.content_slug) || null : null;
   const today = todayUlaanbaatar();
@@ -67,7 +75,7 @@ export default function CourseRegister({ locale, courseId, catalog = [] }: { loc
     event.preventDefault();
     if (busy || !course) return;
     if (!chosen) { setError(t('Ангиа сонгоно уу.', 'Choose a class.')); document.getElementById('course-step-class')?.focus(); return; }
-    if ((chosen.remaining ?? chosen.capacity) < people) { setError(t('Энэ ангид хангалттай сул суудал алга.', 'Not enough seats in this class.')); return; }
+    if ((chosen.remaining ?? chosen.capacity) <= 0) { setError(t('Энэ анги төлбөр төлсөн хүмүүсээр бүрдсэн байна. Өөр анги сонгоно уу.', 'This class is filled by paid students. Please choose another.')); return; }
     if (!captcha) { setError(t('"Би робот биш" шалгалтыг дуусгана уу.', 'Please complete the human check.')); document.getElementById('auth-captcha')?.focus(); return; }
     setBusy(true); setError('');
     try {
@@ -82,7 +90,7 @@ export default function CourseRegister({ locale, courseId, catalog = [] }: { loc
     } catch (err: any) {
       const msg = err?.message || '';
       if (['group_full', 'price_changed', 'group_started'].includes(msg)) { request.current = null; setRevision(x => x + 1); }
-      setError(msg === 'group_full' ? t('Энэ анги дүүрсэн байна. Өөр анги сонгоно уу.', 'This class is full. Please choose another.')
+      setError(msg === 'group_full' ? t('Энэ анги төлбөр төлсөн хүмүүсээр бүрдсэн байна. Өөр анги сонгоно уу.', 'This class is filled by paid students. Please choose another.')
         : msg === 'price_changed' ? t('Үнэ өөрчлөгдсөн байна. Мэдээллийг шинэчиллээ, дүнгээ шалгана уу.', 'The price changed. Please review the total.')
         : msg === 'group_started' ? t('Энэ анги хичээллэж эхэлсэн тул бүртгэл хаагдсан.', 'This class has already started.')
         : msg === 'invalid_people' ? t(`Нэг бүртгэлээр ${maxPeople} хүртэл хүн бүртгүүлнэ.`, `Up to ${maxPeople} people per registration.`)
@@ -113,13 +121,17 @@ export default function CourseRegister({ locale, courseId, catalog = [] }: { loc
 
   if (receipt) return <section className="container shop-page"><div className="shop-success">{heading}
     <h1 id="course-register-success" tabIndex={-1}>{t('Бүртгэл амжилттай. Төлбөрөө шилжүүлнэ үү.', 'You are registered. Please pay by bank transfer.')}</h1>
-    <p><strong>{course.title}</strong> · {receipt.people} {t('хүн', receipt.people > 1 ? 'people' : 'person')}</p>
+    <p><strong>{course.title}</strong> · {receipt.group.name} · {receipt.people} {t('хүн', receipt.people > 1 ? 'people' : 'person')}</p>
+    <div className="cr-pay">
+      <p className="eyebrow">{t('Төлөх дүн', 'Amount to pay')}</p>
+      <h2>{money(receipt.total, locale)}</h2>
+      {bank ? bankDetails : <Notice>{t('Төлбөрийн мэдээллийг 86001161 дугаараас холбогдон хүргэнэ.', 'We will contact you from 86001161 with the payment details.')}</Notice>}
+      <CopyValue value={receipt.reference} label={t('Гүйлгээний утга: утасны дугаар, нэр', 'Transfer reference: phone number and name')} locale={locale} />
+      <p className="shop-note">{t('Гүйлгээний утгад утасны дугаар, нэрээ бичихэд хангалттай. Төлбөр баталгаажмагц суудал танд хадгалагдаж, ажилтан тантай холбогдоно.', 'Just write your phone number and name as the transfer reference. Your seat is held once the payment is confirmed, and staff will contact you.')}</p>
+    </div>
+    <h3>{t('Таны анги', 'Your class')}</h3>
     {scheduleSummary(receipt.group)}
     <details className="cr-all-dates"><summary>{t('Бүх хичээлийн өдрүүд', 'All lesson dates')}</summary>{sessionWeeks(receipt.group)}</details>
-    <CopyValue value={receipt.reference} label={t('Гүйлгээний утга: утасны дугаар, нэр', 'Transfer reference: phone number and name')} locale={locale} />
-    <h2>{money(receipt.total, locale)}</h2>
-    {bank ? bankDetails : <Notice>{t('Төлбөрийн мэдээллийг 86001161 дугаараас холбогдон хүргэнэ.', 'We will contact you from 86001161 with the payment details.')}</Notice>}
-    <p>{t('Гүйлгээний утгад утасны дугаар, нэрээ бичихэд хангалттай. Төлбөр орсны дараа ажилтан баталгаажуулж, тантай холбогдоно.', 'Just write your phone number and name as the transfer reference. Staff will confirm once the payment arrives.')}</p>
     <a className="button" href={localeHref(member ? '/members' : '/courses', locale)}>{t('Үргэлжлүүлэх', 'Continue')} →</a></div></section>;
 
   return <section className="container shop-page course-register">
@@ -127,14 +139,14 @@ export default function CourseRegister({ locale, courseId, catalog = [] }: { loc
     <form className="cr-grid" onSubmit={submit}>
       <div className="cr-steps">
         <fieldset className="cr-step" id="course-step-class" tabIndex={-1}><legend><span className="cr-num">1</span>{t('Ангиа сонгох', 'Choose a class')}</legend>
-          <p className="shop-note">{t('Анги бүр тогтсон гараг, цагтай. Үнэ нь нэг хүний бүтэн ангийн төлбөр.', 'Each class meets on fixed days and times. Prices are per person for the whole class.')}</p>
+          <p className="shop-note">{t('Анги бүр тогтсон гараг, цагтай. Үнэ нь нэг хүний бүтэн ангийн төлбөр. Суудал төлбөр баталгаажсан дарааллаар хуваарилагдана.', 'Each class meets on fixed days and times. Prices are per person for the whole class. Seats go to registrations in the order their payment is confirmed.')}</p>
           {!open.length && <div className="empty-state">{t('Одоогоор бүртгэл авч буй анги алга.', 'No classes are open right now.')}</div>}
           <div className="cr-groups">{open.map(g => {
-            const f = groupFacts(g); const left = g.remaining ?? g.capacity; const full = left < people; const on = g.id === groupId;
+            const f = groupFacts(g); const left = g.remaining ?? g.capacity; const full = left <= 0; const on = g.id === groupId;
             return <div key={g.id} className={`cr-group ${on ? 'is-on' : ''} ${full && !on ? 'is-full' : ''}`}>
               <label className="cr-group-main">
                 <input type="radio" name="course-group" checked={on} disabled={busy || (full && !on)} onChange={() => { change(); setGroupId(g.id); }} />
-                <span className="cr-group-head"><strong>{g.name}</strong><span className={`cr-seats ${left <= 3 ? 'is-low' : ''}`}>{left <= 0 ? t('Дүүрсэн', 'Full') : t(`Сул суудал: ${left}`, `${left} seats left`)}</span></span>
+                <span className="cr-group-head"><strong>{g.name}</strong><span className={`cr-seats ${left <= 3 ? 'is-low' : ''}`}>{left <= 0 ? t('Анги бүрдсэн', 'Class filled') : t(`Сул суудал: ${left}`, `${left} seats left`)}</span></span>
                 <span className="cr-weekstrip" aria-label={weekdayList(g.weekdays, en)}>{[1, 2, 3, 4, 5, 6, 7].map(d => <span key={d} className={g.weekdays.includes(d) ? 'is-day' : ''} aria-hidden="true">{weekdayShort[en ? 'en' : 'mn'][d]}</span>)}</span>
                 <span className="cr-group-days">{weekdayList(g.weekdays, en)}</span>
                 <span className="cr-time cr-group-time">{hhmm(g.start_time)} – {hhmm(g.end_time)} <small>{durationLabel(f.each, en)}</small></span>
@@ -164,19 +176,23 @@ export default function CourseRegister({ locale, courseId, catalog = [] }: { loc
         </fieldset>
       </div>
 
-      <aside className="cr-summary" aria-live="polite"><h2><span className="cr-num">4</span>{t('Төлбөр, баталгаажуулалт', 'Payment & confirmation')}</h2>
+      <aside className="cr-summary" id="course-summary" ref={summaryRef}><h2><span className="cr-num">4</span>{t('Төлбөр, баталгаажуулалт', 'Payment & confirmation')}</h2>
         {chosen ? scheduleSummary(chosen) : <p className="shop-note">{t('Анги сонгоход хуваарь энд харагдана.', 'Your class schedule appears here.')}</p>}
-        <dl className="cr-totals">
+        <dl className="cr-totals" aria-live="polite">
           <div><dt>{t('Нэг хүний төлбөр', 'Per person')}</dt><dd>{money(chosen?.price || 0, locale)}</dd></div>
           <div><dt>{t('Хүний тоо', 'People')}</dt><dd>× {people}</dd></div>
           {facts && facts.totalMinutes > 0 && <div><dt>{t('Нэг цагийн үнэ (хүнд)', 'Per hour (per person)')}</dt><dd>{money(Math.round((chosen!.price / facts.totalMinutes) * 60), locale)}</dd></div>}
           <div className="cr-grand"><dt>{t('Нийт төлөх', 'Total')}</dt><dd>{money(total, locale)}</dd></div>
         </dl>
-        <div className="bank-option"><p><strong>{t('Дансаар төлөх', 'Bank transfer')}</strong></p>{bank ? bankDetails : <p className="shop-note">{t('Бүртгүүлсний дараа төлбөрийн мэдээллийг ажилтан хүргүүлнэ.', 'Staff will send payment details after you register.')}</p>}<p className="shop-note">{t('Гүйлгээний утгад утасны дугаар, нэрээ бичихэд хангалттай.', 'Just write your phone number and name as the transfer reference.')}</p></div>
+        <div className="bank-option"><p><strong>{t('Дансаар төлөх', 'Bank transfer')}</strong></p>{bank ? bankDetails : <p className="shop-note">{t('Төлбөрийн мэдээллийг 86001161 дугаараас холбогдон хүргэнэ.', 'We will contact you from 86001161 with the payment details.')}</p>}<p className="shop-note">{t('Гүйлгээний утгад утасны дугаар, нэрээ бичихэд хангалттай.', 'Just write your phone number and name as the transfer reference.')}</p></div>
         {turnstileSiteKey ? <Turnstile locale={locale} action="course_register" reset={captchaReset} onToken={setCaptcha} /> : <Notice tone="error">{t('Хамгаалалтын шалгалт тохируулагдаагүй тул одоогоор бүртгэл авах боломжгүй.', 'The human check is not configured, so registration is unavailable.')}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
-        <button className="button cr-submit" disabled={busy || !ready || !turnstileSiteKey}>{busy ? t('Бүртгэж байна…', 'Registering…') : `${t('Бүртгүүлэх', 'Register')} · ${money(total, locale)}`} →</button>
+        <button className="button cr-submit" disabled={busy || !ready || !turnstileSiteKey}>{busy ? t('Бүртгэж байна…', 'Registering…') : chosen ? `${t('Бүртгүүлэх', 'Register')} · ${money(total, locale)} →` : t('Бүртгүүлэх', 'Register')}</button>
       </aside>
     </form>
+    {chosen && <div className="cr-mobilebar" hidden={summaryInView || busy}>
+      <div><small>{chosen.name} · {people} {t('хүн', people > 1 ? 'people' : 'person')}</small><strong>{money(total, locale)}</strong></div>
+      <a className="button" href="#course-summary">{t('Бүртгүүлэх', 'Register')} ↓</a>
+    </div>}
   </section>;
 }

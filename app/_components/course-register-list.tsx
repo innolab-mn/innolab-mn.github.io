@@ -35,7 +35,7 @@ export default function CourseRegisterList({ locale, catalog = [] }: { locale: L
   return <section className="container shop-page">
     <header className="shop-page-heading"><p className="eyebrow">INNOLAB / {t('БҮРТГЭЛ', 'REGISTRATION')}</p><h1>{t('Бүртгэл нээлттэй хичээлүүд', 'Open for registration')}</h1><p>{t('Хичээлээ сонгоод, өөрт тохирох ангиа (гараг, цаг) сонгож бүртгүүлээрэй. Нэвтрэхгүйгээр бүртгүүлж болно.', 'Pick a course, then the class (days and time) that suits you. No account needed.')}</p></header>
     {error ? <Notice tone="error"><p>{t('Хичээлүүдийг ачаалж чадсангүй.', 'Could not load courses.')}</p><button className="text-link" onClick={() => setRevision(x => x + 1)}>{t('Дахин оролдох', 'Retry')}</button></Notice>
-      : !items ? <p role="status">{t('Ачаалж байна…', 'Loading…')}</p>
+      : !items ? <p role="status" className="shop-note">{t('Бүртгэл нээлттэй хичээлүүдийг ачаалж байна…', 'Loading open courses…')}</p>
       : !items.length ? <div className="empty-state"><h2>{t('Одоогоор бүртгэл нээлттэй хичээл алга.', 'No courses are open right now.')}</h2><a className="button" href={localeHref('/courses', locale)}>{t('Бүх сургалт үзэх', 'View all courses')} →</a></div>
       : <div className="cr-list">{items.map(({ course, groups }) => {
         const linked = course.content_slug ? catalog.find(c => c.slug === course.content_slug) : undefined;
@@ -45,13 +45,13 @@ export default function CourseRegisterList({ locale, catalog = [] }: { locale: L
           <div className="cr-card-body">
             {linked && <p className="eyebrow">{linked.category}</p>}
             <h2>{course.title}</h2>
-            {course.description && <p>{course.description}</p>}
+            {course.description && <p className="cr-card-desc">{course.description}</p>}
             <ul className="cr-card-classes">{groups.map(g => { const f = groupFacts(g); return <li key={g.id}>
               <strong>{g.name}</strong>
               <span>{weekdayList(g.weekdays, en)} · <span className="cr-time">{hhmm(g.start_time)}–{hhmm(g.end_time)}</span></span>
               <span className="shop-note">{shortDate(f.first, en, true)} → {shortDate(f.last, en, true)} · {t(`${f.count} хичээл`, `${f.count} lessons`)}</span>
             </li>; })}</ul>
-            <p><strong>{Math.min(...prices) === Math.max(...prices) ? money(prices[0], locale) : `${money(Math.min(...prices), locale)} – ${money(Math.max(...prices), locale)}`}</strong> / {t('хүн', 'person')}{course.location ? ` · ${course.location}` : ''}</p>
+            <p className="cr-card-price"><strong>{Math.min(...prices) === Math.max(...prices) ? money(prices[0], locale) : `${money(Math.min(...prices), locale)} – ${money(Math.max(...prices), locale)}`}</strong> / {t('хүн', 'person')}{course.location ? ` · ${course.location}` : ''}</p>
             <span className="cr-card-cta">{t('Анги сонгож бүртгүүлэх', 'Choose a class and register')} →</span>
           </div>
         </a>;

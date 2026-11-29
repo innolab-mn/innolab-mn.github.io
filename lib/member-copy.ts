@@ -2,7 +2,7 @@ import type { Locale } from "./i18n";
 
 const en = {
   captchaLabel: "Human verification",
-  captchaLoading: "Complete the verification below if prompted.",
+  captchaLoading: "Complete the verification above if prompted.",
   captchaReady: "Verification complete.",
   captchaRequired: "Please complete the human verification, then try again.",
   captchaFailed: "Verification couldn't load or failed. Check your connection and try again.",
@@ -134,7 +134,7 @@ const en = {
 
 const mn: typeof en = {
   captchaLabel: "Хүн мөн эсэхийг баталгаажуулах",
-  captchaLoading: "Шаардлагатай бол доорх баталгаажуулалтыг гүйцэтгэнэ үү.",
+  captchaLoading: "Шаардлагатай бол дээрх баталгаажуулалтыг гүйцэтгэнэ үү.",
   captchaReady: "Баталгаажуулалт амжилттай.",
   captchaRequired: "Хүн мөн эсэхээ баталгаажуулаад дахин оролдоно уу.",
   captchaFailed: "Баталгаажуулалт ачаалагдсангүй эсвэл амжилтгүй боллоо. Интернэт холболтоо шалгаад дахин оролдоно уу.",

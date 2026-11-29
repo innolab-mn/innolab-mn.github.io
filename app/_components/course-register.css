@@ -1,46 +1,75 @@
-/* Course registration form: /course_register/[id] */
+/* Course registration: /course_register, /course_register/[id] and the admin "Хичээл, бүртгэл" tab. */
+
+/* ---- Registration page ---- */
 .course-register .cr-location { color: var(--ink); font-weight: 600; }
+.cr-course-link { margin-top: 10px; }
 .cr-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 40px; align-items: start; }
-.cr-steps { display: grid; gap: 28px; min-width: 0; }
-.cr-step { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 24px; margin: 0; min-width: 0; }
+.cr-steps { display: grid; gap: 24px; min-width: 0; }
+.cr-step { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 24px; margin: 0; min-width: 0; scroll-margin-top: 96px; }
 .cr-step:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-.cr-step legend, .cr-summary h2 { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; padding: 0 6px; }
-.cr-summary h2 { padding: 0; margin: 0 0 16px; }
+/* Float the legend so it reads as a heading inside the card instead of sitting on the border. */
+.cr-step legend { float: left; width: 100%; padding: 0; margin: 0 0 12px; }
+.cr-step legend + * { clear: both; }
+.cr-step legend, .cr-summary h2 { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; line-height: 1.25; }
+.cr-summary h2 { margin: 0; }
 .cr-num { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--green); color: #fff; font-size: 15px; flex-shrink: 0; }
+.cr-step .shop-note { margin: 0; }
+/* A sign-in link inside a sentence, not the standalone underlined link style. */
+.cr-step .shop-note .text-link { display: inline; padding: 0; border: 0; font-size: inherit; color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Step 1: class cards */
+.cr-groups { display: grid; gap: 14px; margin-top: 14px; }
+.cr-group { border: 2px solid var(--line); border-radius: 10px; background: var(--surface-raised); overflow: hidden; transition: border-color .15s; }
+.cr-group:hover { border-color: var(--border-strong); }
+.cr-group.is-on { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+.cr-group.is-full { opacity: .55; }
+.cr-group-main { position: relative; display: grid; gap: 8px; padding: 18px 18px 14px 54px; cursor: pointer; }
+.cr-group.is-full .cr-group-main { cursor: not-allowed; }
+.cr-group-main input { position: absolute; left: 18px; top: 20px; width: 22px; height: 22px; margin: 0; accent-color: var(--green); }
+.cr-group-main:focus-within { outline: 3px solid var(--focus); outline-offset: -3px; }
+.cr-group-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; font-size: 18px; line-height: 1.3; }
+.cr-seats { color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.cr-seats.is-low { color: #b45309; }
+.cr-weekstrip { display: grid; grid-template-columns: repeat(7, minmax(0, 40px)); gap: 5px; }
+.cr-weekstrip span { display: grid; place-items: center; height: 32px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 600; }
+.cr-weekstrip span.is-day { background: var(--green); border-color: var(--green); color: #fff; }
+.cr-group-days { font-weight: 700; font-size: 15px; }
+.cr-time { font-size: 19px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.cr-group-time { font-size: 24px; line-height: 1.2; }
+.cr-group-time small { display: inline-block; font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+.cr-group-period { font-size: 15px; font-weight: 600; }
+.cr-group-meta { font-size: 14px; color: var(--muted); }
+.cr-price { font-size: 16px; }
+.cr-price small { color: var(--muted); font-size: 12px; }
+.cr-all-dates { border-top: 1px dashed var(--line); padding: 10px 18px 14px; }
+.cr-all-dates summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--green); min-height: 32px; display: flex; align-items: center; gap: 6px; list-style: none; }
+.cr-all-dates summary::-webkit-details-marker { display: none; }
+.cr-all-dates summary::before { content: '▸'; transition: transform .15s; }
+.cr-all-dates[open] summary::before { transform: rotate(90deg); }
+.cr-weeks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.cr-weeks li { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: baseline; font-size: 14px; }
+.cr-week-label { color: var(--muted); font-size: 13px; }
+.cr-week-days { display: flex; flex-wrap: wrap; gap: 6px; }
+.cr-session { padding: 3px 8px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cr-session small { color: var(--muted); }
+
+/* Step 2: people */
 .cr-stepper { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .cr-stepper .button { min-width: 48px; min-height: 48px; padding: 0; font-size: 22px; justify-content: center; }
 .cr-stepper input { width: 80px; min-height: 48px; text-align: center; font-size: 22px; font-weight: 700; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-raised); color: var(--ink); }
-.cr-days { display: grid; gap: 16px; margin-top: 16px; }
-.cr-day { border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); overflow: hidden; }
-.cr-day.is-picked { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
-.cr-day-head { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
-.cr-day-head h3 { font-size: 17px; margin: 0; }
-.cr-day-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
-.cr-date { display: grid; justify-items: center; min-width: 64px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-strong); background: var(--surface); }
-.cr-date-month { width: 100%; text-align: center; background: var(--green); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 6px; white-space: nowrap; }
-.cr-date-day { font-size: 26px; font-weight: 800; line-height: 1.2; padding: 2px 6px 4px; }
-.cr-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; padding: 14px 16px 16px; }
-.cr-slot { position: relative; display: grid; gap: 3px; padding: 12px 14px 12px 44px; border: 2px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; transition: border-color .15s, background .15s; }
-.cr-slot:hover { border-color: var(--border-strong); }
-.cr-slot input { position: absolute; left: 14px; top: 15px; width: 20px; height: 20px; accent-color: var(--green); }
-.cr-slot.is-on { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--surface)); }
-.cr-slot.is-full { opacity: .55; cursor: not-allowed; }
-.cr-slot:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
-.cr-time { font-size: 19px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-.cr-minutes { font-size: 14px; font-weight: 600; }
-.cr-price { font-size: 14px; }
-.cr-price small, .cr-seats { color: var(--muted); font-size: 12px; }
-.cr-seats.is-low { color: #b45309; font-weight: 600; }
-.cr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+
+/* Step 3: contact */
+.cr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
 .cr-contact label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-.cr-contact input { width: 100%; min-height: 46px; padding: 10px 12px; background: var(--surface-raised); color: var(--ink); border: 1px solid var(--border-strong); border-radius: 4px; font: inherit; }
-.cr-summary { position: sticky; top: 24px; border: 1px solid var(--line); border-top: 5px solid var(--green); border-radius: 8px; background: var(--surface); padding: 24px; display: grid; gap: 14px; min-width: 0; }
-.cr-picked { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.cr-picked > li { border-left: 3px solid var(--green); padding-left: 12px; }
-.cr-picked strong { display: block; font-size: 15px; }
-.cr-picked ul { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 2px; }
-.cr-picked ul li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
-.cr-picked .cr-time { font-size: 15px; }
+.cr-contact input { width: 100%; min-height: 46px; padding: 10px 12px; background: var(--surface-raised); color: var(--ink); border: 1px solid var(--border-strong); border-radius: 4px; font: inherit; font-size: 16px; }
+
+/* Step 4: summary */
+.cr-summary { position: sticky; top: 96px; border: 1px solid var(--line); border-top: 5px solid var(--green); border-radius: 10px; background: var(--surface); padding: 24px; display: grid; gap: 14px; min-width: 0; scroll-margin-top: 96px; }
+.cr-schedule { margin: 0; display: grid; gap: 6px; }
+.cr-schedule div { display: grid; grid-template-columns: 92px 1fr; gap: 10px; font-size: 14px; }
+.cr-schedule dt { color: var(--muted); }
+.cr-schedule dd { margin: 0; }
+.cr-schedule .cr-time { font-size: 16px; }
 .cr-totals { margin: 0; display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
 .cr-totals div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
 .cr-totals dt { color: var(--muted); }
@@ -48,79 +77,92 @@
 .cr-totals .cr-grand { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; font-size: 20px; }
 .cr-totals .cr-grand dt { color: var(--ink); font-weight: 700; }
 .cr-totals .cr-grand dd { font-weight: 800; }
-.cr-summary .bank-option { margin: 0; }
-.cr-submit { width: 100%; min-height: 52px; justify-content: center; font-size: 16px; }
-.shop-success .cr-picked { margin-block: 18px; }
-@media (max-width: 900px) { .cr-grid { grid-template-columns: 1fr; } .cr-summary { position: static; } }
-@media (max-width: 600px) { .cr-two { grid-template-columns: 1fr; } .cr-step { padding: 18px 14px; } .cr-day-head { grid-template-columns: auto 1fr; } .cr-day-head .text-link { grid-column: 1 / -1; justify-self: start; } .cr-slots { grid-template-columns: 1fr; padding: 12px; } }
-/* Admin: courses tab */
-.admin-courses > .actions { align-items: flex-end; margin-bottom: 8px; }
-.admin-course-form { display: grid; gap: 12px; max-width: 760px; }
-.admin-course-form > label:not(.shop-checkbox), .admin-slot-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
-.admin-course-form input:not([type=checkbox]), .admin-course-form textarea, .admin-course-form select, .admin-slot-form input { width: 100%; min-height: 44px; padding: 10px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); border-radius: 3px; font: inherit; }
-.admin-course-form textarea { min-height: 90px; resize: vertical; }
-.admin-course-day { border-left: 3px solid var(--green); padding-left: 14px; margin: 14px 0; }
-.admin-course-day h3 { font-size: 16px; margin: 0 0 6px; }
-.admin-course-day ul { list-style: none; padding: 0; margin: 0; }
-.admin-course-day li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; flex-wrap: wrap; }
-.admin-slot-form { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 10px; align-items: end; margin-top: 18px; }
-@media (max-width: 800px) { .admin-slot-form { grid-template-columns: 1fr 1fr; } }
-/* Class (анги) cards */
-.cr-groups { display: grid; gap: 16px; margin-top: 16px; }
-.cr-group { border: 2px solid var(--line); border-radius: 10px; background: var(--surface-raised); overflow: hidden; transition: border-color .15s; }
-.cr-group:hover { border-color: var(--border-strong); }
-.cr-group.is-on { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
-.cr-group.is-full { opacity: .55; }
-.cr-group-main { position: relative; display: grid; gap: 8px; padding: 18px 18px 14px 54px; cursor: pointer; }
-.cr-group-main input { position: absolute; left: 18px; top: 20px; width: 22px; height: 22px; accent-color: var(--green); }
-.cr-group-main:focus-within { outline: 3px solid var(--focus); outline-offset: -3px; }
-.cr-group-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: 18px; }
-.cr-weekstrip { display: flex; gap: 6px; flex-wrap: wrap; }
-.cr-weekstrip span { display: inline-grid; place-items: center; min-width: 38px; height: 34px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; font-weight: 600; }
-.cr-weekstrip span.is-day { background: var(--green); border-color: var(--green); color: #fff; }
-.cr-group-days { font-weight: 700; font-size: 15px; }
-.cr-group-time { font-size: 24px; }
-.cr-group-time small { font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 6px; }
-.cr-group-period { font-size: 15px; font-weight: 600; }
-.cr-group-meta { font-size: 14px; color: var(--muted); }
-.cr-group .cr-price { font-size: 16px; }
-.cr-all-dates { border-top: 1px dashed var(--line); padding: 10px 18px 14px; }
-.cr-all-dates summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--green); }
-.cr-weeks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
-.cr-weeks li { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: baseline; font-size: 14px; }
-.cr-week-label { color: var(--muted); font-size: 13px; }
-.cr-week-days { display: flex; flex-wrap: wrap; gap: 6px; }
-.cr-session { padding: 3px 8px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cr-session small { color: var(--muted); }
-.cr-schedule { margin: 0 0 4px; display: grid; gap: 6px; }
-.cr-schedule div { display: grid; grid-template-columns: 92px 1fr; gap: 10px; font-size: 14px; }
-.cr-schedule dt { color: var(--muted); }
-.cr-schedule dd { margin: 0; }
-.cr-schedule .cr-time { font-size: 16px; }
-.shop-success .cr-schedule, .shop-success .cr-all-dates { margin-block: 14px; background: var(--surface-raised); padding: 14px; border-radius: 6px; }
+.cr-summary .bank-option { margin: 0; border-radius: 6px; }
+.cr-summary .bank-option p { margin: 0 0 6px; }
 .cr-summary .auth-captcha { margin: 0; }
-.admin-group-form { display: grid; gap: 12px; margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px; }
-.admin-group-form > label, .admin-group-grid label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
-.admin-group-form input:not([type=checkbox]) { width: 100%; min-height: 44px; padding: 10px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); border-radius: 3px; font: inherit; }
-.admin-group-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.admin-weekdays { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0; }
-.admin-weekdays legend { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-.admin-weekdays label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 6px; cursor: pointer; font-size: 14px; }
-.admin-weekdays label.is-on { background: var(--green); color: #fff; border-color: var(--green); }
-.admin-course-day p { margin: 4px 0; font-size: 14px; }
-@media (max-width: 600px) { .cr-group-main { padding-left: 48px; } .cr-weeks li { grid-template-columns: 1fr; gap: 4px; } .cr-schedule div { grid-template-columns: 1fr; gap: 0; } .admin-group-grid { grid-template-columns: 1fr 1fr; } .cr-group-time { font-size: 21px; } }
-/* Link to the site course on the registration page */
-.cr-course-link { margin-top: 10px; }
-/* /course_register list */
-.cr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px; }
+.cr-submit { width: 100%; min-height: 52px; justify-content: center; font-size: 16px; }
+
+/* Phones: a bar that keeps the chosen class and total in view until the summary is reached. */
+.cr-mobilebar { display: none; }
+@media (max-width: 900px) {
+  .cr-grid { grid-template-columns: 1fr; gap: 24px; }
+  .cr-summary { position: static; }
+  .cr-mobilebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--surface-raised); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px #0000001a; }
+  .cr-mobilebar[hidden] { display: none; }
+  .cr-mobilebar > div { display: grid; min-width: 0; line-height: 1.3; }
+  .cr-mobilebar small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cr-mobilebar strong { font-size: 18px; }
+  .cr-mobilebar .button { min-height: 44px; flex-shrink: 0; }
+  .course-register { padding-bottom: 120px; }
+  /* Hide the bar while typing so it never sits on top of the keyboard. */
+  .course-register:has(.cr-contact input:focus, .cr-stepper input:focus) .cr-mobilebar { display: none; }
+}
+@media (max-width: 600px) {
+  .cr-step, .cr-summary { padding: 18px 14px; }
+  .cr-step legend, .cr-summary h2 { font-size: 18px; }
+  .cr-two { grid-template-columns: 1fr; }
+  .cr-group-main { padding: 14px 14px 12px 46px; }
+  .cr-group-main input { left: 14px; top: 16px; }
+  .cr-group-head { font-size: 17px; }
+  .cr-group-time { font-size: 21px; }
+  .cr-group-time small { display: block; margin: 2px 0 0; }
+  .cr-all-dates { padding: 8px 14px 12px; }
+  .cr-weeks li { grid-template-columns: 1fr; gap: 4px; }
+  .cr-week-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+  .cr-session { text-align: center; }
+  .cr-schedule div { grid-template-columns: 1fr; gap: 0; }
+}
+
+/* Success screen */
+.cr-pay { display: grid; gap: 12px; margin-block: 20px; padding: 18px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-raised); }
+.cr-pay h2 { margin: 0; font-size: 30px; }
+.cr-pay .facts { padding: 0; background: none; }
+.cr-pay p, .shop-success .cr-pay .notice { margin: 0; }
+.shop-success .cr-schedule, .shop-success .cr-all-dates { margin-block: 14px; background: var(--surface-raised); padding: 14px; border-radius: 6px; }
+.shop-success h3 { font-size: 18px; margin: 24px 0 0; }
+@media (max-width: 600px) { .shop-success { padding: 22px 16px; } .cr-pay { padding: 14px; } .cr-pay h2 { font-size: 26px; } }
+
+/* ---- /course_register list ---- */
+.cr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 22px; }
 .cr-card { display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
 .cr-card:hover { border-color: var(--green); transform: translateY(-2px); }
 .cr-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-.cr-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #fff; }
+.cr-card img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #fff; }
 .cr-card-body { display: grid; gap: 10px; padding: 18px 20px 20px; align-content: start; }
 .cr-card-body h2 { font-size: 20px; margin: 0; }
 .cr-card-body > p { margin: 0; color: var(--muted); font-size: 14px; }
+.cr-card-body > .cr-card-desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cr-card-body > .cr-card-price { color: var(--ink); font-size: 15px; }
 .cr-card-classes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cr-card-classes li { display: grid; gap: 2px; padding: 10px 12px; border-left: 3px solid var(--green); background: var(--surface-raised); border-radius: 4px; font-size: 14px; }
 .cr-card-classes .cr-time { font-size: 16px; }
 .cr-card-cta { font-weight: 700; color: var(--green); }
+@media (max-width: 600px) { .cr-card-body { padding: 16px; } }
+
+/* ---- Admin: courses tab ---- */
+.admin-courses > .actions { align-items: flex-end; margin-bottom: 8px; flex-wrap: wrap; }
+.admin-courses-notices { position: sticky; top: 80px; z-index: 5; }
+.admin-courses-notices .notice { box-shadow: 0 6px 18px #0000001a; }
+.admin-course-form { display: grid; gap: 12px; max-width: 760px; }
+.admin-course-form > label:not(.shop-checkbox) { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.admin-course-form input:not([type=checkbox]), .admin-course-form textarea, .admin-course-form select { width: 100%; min-height: 44px; padding: 10px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); border-radius: 3px; font: inherit; }
+.admin-course-form textarea { min-height: 90px; resize: vertical; }
+.admin-course-form small { font-weight: 400; }
+.admin-course-day { border-left: 3px solid var(--green); padding-left: 14px; margin: 14px 0; }
+.admin-course-day h3 { font-size: 16px; margin: 0 0 6px; }
+.admin-course-day p { margin: 4px 0; font-size: 14px; }
+.admin-course-day .actions { gap: 16px; }
+.admin-group-form { display: grid; gap: 12px; margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px; scroll-margin-top: 96px; }
+.admin-group-form > label, .admin-group-grid label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.admin-group-form input:not([type=checkbox]) { width: 100%; min-height: 44px; padding: 10px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); border-radius: 3px; font: inherit; }
+.admin-group-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.admin-weekdays { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.admin-weekdays legend { font-size: 13px; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.admin-weekdays label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 6px; cursor: pointer; font-size: 14px; }
+.admin-weekdays label.is-on { background: var(--green); color: #fff; border-color: var(--green); }
+.admin-reg-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px) minmax(0, 260px); gap: 10px; align-items: end; margin: 12px 0 4px; }
+.admin-reg-tools label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.admin-reg-tools input, .admin-reg-tools select { width: 100%; min-height: 44px; padding: 10px 12px; background: var(--surface-raised); color: var(--ink); border: 1px solid var(--border-strong); border-radius: 3px; font: inherit; }
+.admin-reg-counts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+@media (max-width: 800px) { .admin-reg-tools { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .admin-group-grid { grid-template-columns: 1fr 1fr; } .admin-weekdays label { padding: 0 10px; } .admin-courses .order-card { padding: 16px; } }
