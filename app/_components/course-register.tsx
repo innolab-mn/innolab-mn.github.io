@@ -9,7 +9,7 @@ import { useMember } from './use-member';
 import { CopyValue, Notice } from './feedback';
 import Turnstile from './turnstile';
 
-type Receipt = { id: string; total: number; people: number; group: CourseGroup };
+type Receipt = { id: string; total: number; people: number; group: CourseGroup; reference: string };
 
 export default function CourseRegister({ locale, courseId }: { locale: Locale; courseId?: string }) {
   const en = locale === 'en';
@@ -76,7 +76,7 @@ export default function CourseRegister({ locale, courseId }: { locale: Locale; c
         expectedTotal: total, captchaToken: captcha,
       });
       if (!data?.id) throw new Error('unavailable');
-      setReceipt({ id: data.id, total: Number(data.total), people, group: chosen });
+      setReceipt({ id: data.id, total: Number(data.total), people, group: chosen, reference: `${phone.trim()} ${lastName.trim()} ${firstName.trim()}` });
     } catch (err: any) {
       const msg = err?.message || '';
       if (['group_full', 'price_changed', 'group_started'].includes(msg)) { request.current = null; setRevision(x => x + 1); }
@@ -114,10 +114,10 @@ export default function CourseRegister({ locale, courseId }: { locale: Locale; c
     <p><strong>{course.title}</strong> · {receipt.people} {t('хүн', receipt.people > 1 ? 'people' : 'person')}</p>
     {scheduleSummary(receipt.group)}
     <details className="cr-all-dates"><summary>{t('Бүх хичээлийн өдрүүд', 'All lesson dates')}</summary>{sessionWeeks(receipt.group)}</details>
-    <CopyValue value={receipt.id} label={t('Гүйлгээний утга / Бүртгэлийн дугаар', 'Payment reference / registration number')} locale={locale} />
+    <CopyValue value={receipt.reference} label={t('Гүйлгээний утга: утасны дугаар, нэр', 'Transfer reference: phone number and name')} locale={locale} />
     <h2>{money(receipt.total, locale)}</h2>
     {bank ? bankDetails : <Notice>{t('Төлбөрийн мэдээллийг манай ажилтан утсаар хүргүүлнэ.', 'Our staff will send payment details by phone.')}</Notice>}
-    <p>{t('Гүйлгээний утгад дээрх бүртгэлийн дугаарыг бүтнээр бичнэ үү. Төлбөр орсны дараа ажилтан баталгаажуулж, тантай холбогдоно.', 'Write the full registration number above as the transfer reference. Staff will confirm once the payment arrives.')}</p>
+    <p>{t('Гүйлгээний утгад утасны дугаар, нэрээ бичихэд хангалттай. Төлбөр орсны дараа ажилтан баталгаажуулж, тантай холбогдоно.', 'Just write your phone number and name as the transfer reference. Staff will confirm once the payment arrives.')}</p>
     <a className="button" href={localeHref(member ? '/members' : '/courses', locale)}>{t('Үргэлжлүүлэх', 'Continue')} →</a></div></section>;
 
   return <section className="container shop-page course-register">
@@ -170,7 +170,7 @@ export default function CourseRegister({ locale, courseId }: { locale: Locale; c
           {facts && facts.totalMinutes > 0 && <div><dt>{t('Нэг цагийн үнэ (хүнд)', 'Per hour (per person)')}</dt><dd>{money(Math.round((chosen!.price / facts.totalMinutes) * 60), locale)}</dd></div>}
           <div className="cr-grand"><dt>{t('Нийт төлөх', 'Total')}</dt><dd>{money(total, locale)}</dd></div>
         </dl>
-        <div className="bank-option"><p><strong>{t('Дансаар төлөх', 'Bank transfer')}</strong></p>{bank ? bankDetails : <p className="shop-note">{t('Бүртгүүлсний дараа төлбөрийн мэдээллийг ажилтан хүргүүлнэ.', 'Staff will send payment details after you register.')}</p>}<p className="shop-note">{t('Гүйлгээний утгад бүртгэлийн дугаараа бичнэ. Дугаар бүртгүүлсний дараа гарна.', 'Use your registration number as the reference. It appears after you register.')}</p></div>
+        <div className="bank-option"><p><strong>{t('Дансаар төлөх', 'Bank transfer')}</strong></p>{bank ? bankDetails : <p className="shop-note">{t('Бүртгүүлсний дараа төлбөрийн мэдээллийг ажилтан хүргүүлнэ.', 'Staff will send payment details after you register.')}</p>}<p className="shop-note">{t('Гүйлгээний утгад утасны дугаар, нэрээ бичихэд хангалттай.', 'Just write your phone number and name as the transfer reference.')}</p></div>
         {turnstileSiteKey ? <Turnstile locale={locale} action="course_register" reset={captchaReset} onToken={setCaptcha} /> : <Notice tone="error">{t('Хамгаалалтын шалгалт тохируулагдаагүй тул одоогоор бүртгэл авах боломжгүй.', 'The human check is not configured, so registration is unavailable.')}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
         <button className="button cr-submit" disabled={busy || !ready || !turnstileSiteKey}>{busy ? t('Бүртгэж байна…', 'Registering…') : `${t('Бүртгүүлэх', 'Register')} · ${money(total, locale)}`} →</button>

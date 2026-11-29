@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
   try {
     const check = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form, signal: AbortSignal.timeout(10000) });
     const result = await check.json();
-    if (!result.success) return reply(400, { error: "captcha_failed" });
+    if (!result.success) { console.warn("turnstile_rejected", JSON.stringify(result["error-codes"] || []), result.hostname || ""); return reply(400, { error: "captcha_failed" }); }
   } catch { return reply(503, { error: "captcha_unavailable" }); }
 
   // A signed-in member links the registration to their account; anything else is a guest.
