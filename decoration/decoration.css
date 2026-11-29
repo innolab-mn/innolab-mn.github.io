@@ -68,7 +68,7 @@
 .decoration-motion-toggle:focus-visible + .decoration-motion-control { outline: 2px solid var(--halloween-ink); outline-offset: 3px; }
 .decoration-motion-toggle:checked + .decoration-motion-control .decoration-pause-icon { display: none; }
 .decoration-motion-toggle:checked + .decoration-motion-control .decoration-play-icon { display: initial; }
-.event-decoration .decoration-motion-toggle:checked ~ .halloween-scene * { animation-play-state: paused; }
+.event-decoration .decoration-motion-toggle:checked ~ .halloween-scene *, .event-decoration .decoration-motion-toggle:checked ~ .new-year-scene * { animation-play-state: paused; }
 @media (max-width: 1000px) {
   .event-decoration .halloween-web { width: 105px; height: 117px; }
   .event-decoration .halloween-night { width: 125px; height: 104px; }
@@ -85,7 +85,66 @@
   .event-decoration .decoration-motion-toggle, .event-decoration .decoration-motion-control { right: 4px; bottom: 80px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .event-decoration .halloween-scene * { animation: none; }
+  .event-decoration .halloween-scene *, .event-decoration .new-year-scene * { animation: none; }
   .event-decoration .decoration-motion-toggle, .event-decoration .decoration-motion-control { display: none; }
 }
+/* New Year: garlands, circuit tree, gift, robot snowman, snowfall. */
+.event-decoration[data-event-decoration="new-year"] { --ny-wire: #4c5f52; --ny-tree: #2f7a52; --ny-tree-dark: #215a3c; --ny-trace: #c9b45a; --ny-snow: #ffffff; --ny-snow-line: #b9c8cf; --ny-gold: #f2c14e; --ny-red: #d94b45; --ny-blue: #4c8fd9; --ny-green: #73c46d; --ny-metal: #354e40; --halloween-ink: #2f4d3c; }
+:root[data-theme="dark"] .event-decoration[data-event-decoration="new-year"] { --ny-wire: #a9bba9; --ny-tree: #3c9566; --ny-tree-dark: #2a6f4b; --ny-snow: #e8eef2; --ny-snow-line: #8899a3; --ny-metal: #5c7a66; --halloween-ink: #d6dfc6; }
+.new-year-scene { position: absolute; inset: 0; }
+.event-decoration .ny-garland { top: 64px; width: 230px; height: 90px; }
+.event-decoration .ny-garland-left { left: 0; }
+.event-decoration .ny-garland-right { right: 0; }
+.event-decoration .ny-wire { stroke: var(--ny-wire); stroke-width: 1.6; opacity: .7; }
+.event-decoration .ny-bulb-cap { fill: var(--ny-metal); }
+.event-decoration .ny-bulb-0 { fill: var(--ny-red); } .event-decoration .ny-bulb-1 { fill: var(--ny-gold); }
+.event-decoration .ny-bulb-2 { fill: var(--ny-blue); } .event-decoration .ny-bulb-3 { fill: var(--ny-green); }
+.event-decoration .ny-bulb, .event-decoration .ny-led { animation: ny-twinkle 2.4s ease-in-out infinite; }
+.event-decoration .ny-bulb-1 { animation-delay: -.6s; } .event-decoration .ny-bulb-2 { animation-delay: -1.2s; } .event-decoration .ny-bulb-3 { animation-delay: -1.8s; }
+.event-decoration .ny-snow { top: 150px; width: 90px; height: 195px; opacity: .8; }
+.event-decoration .ny-snow-left { left: 6px; } .event-decoration .ny-snow-right { right: 6px; }
+.event-decoration .ny-flake { stroke: var(--ny-snow-line); stroke-width: 1.6; }
+.event-decoration .ny-flake path { animation: ny-fall 9s linear infinite; transform-box: fill-box; transform-origin: center; }
+.event-decoration .ny-flake-1 path { animation-duration: 11s; animation-delay: -3s; } .event-decoration .ny-flake-2 path { animation-duration: 13s; animation-delay: -6s; } .event-decoration .ny-flake-3 path { animation-duration: 10s; animation-delay: -8s; }
+.event-decoration .ny-tree { left: 6px; bottom: 6px; width: 150px; height: 150px; filter: drop-shadow(0 4px 6px #18241614); }
+.event-decoration .ny-ground { fill: var(--ny-metal); opacity: .1; }
+.event-decoration .ny-snowbank { fill: var(--ny-snow); stroke: var(--ny-snow-line); stroke-width: 1.2; }
+.event-decoration .ny-trunk { fill: #8a5a35; }
+.event-decoration .ny-tier { fill: var(--ny-tree); stroke: var(--ny-tree-dark); stroke-width: 2; }
+.event-decoration .ny-traces { stroke: var(--ny-trace); stroke-width: 1.4; opacity: .75; }
+.event-decoration .ny-traces circle { fill: var(--ny-trace); stroke: none; }
+.event-decoration .ny-tinsel { stroke: #f6e7b0; stroke-width: 2; stroke-dasharray: 2 5; opacity: .85; }
+.event-decoration .ny-led { stroke: #ffffff80; stroke-width: 1; }
+.event-decoration .ny-star { fill: var(--ny-gold); stroke: #b8862a; stroke-width: 1.4; }
+.event-decoration .ny-star-glow circle { fill: var(--ny-gold); opacity: .25; transform-box: fill-box; transform-origin: center; animation: ny-glow 3s ease-in-out infinite; }
+.event-decoration .ny-gift-box { fill: var(--ny-red); } .event-decoration .ny-gift-lid { fill: #b83a35; }
+.event-decoration .ny-ribbon, .event-decoration .ny-bow { stroke: var(--ny-gold); stroke-width: 3.5; }
+.event-decoration .ny-snowman { right: 4px; bottom: 16px; width: 84px; height: 122px; }
+.event-decoration .ny-bob { transform-box: fill-box; transform-origin: center bottom; animation: ny-bob 5s ease-in-out infinite; }
+.event-decoration .ny-snowball { fill: var(--ny-snow); stroke: var(--ny-snow-line); stroke-width: 1.6; }
+.event-decoration .ny-arm { stroke: #7a5233; stroke-width: 2.4; }
+.event-decoration .ny-visor { fill: var(--ny-metal); }
+.event-decoration .ny-eye { fill: #bff0a6; animation: halloween-blink 5.6s -1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.event-decoration .ny-carrot { fill: #ec8a3a; }
+.event-decoration .ny-scarf { fill: var(--ny-red); }
+.event-decoration .ny-hat { fill: var(--ny-metal); } .event-decoration .ny-hat-band { stroke: var(--ny-gold); stroke-width: 3; }
+.event-decoration .ny-antenna { stroke: var(--ny-metal); stroke-width: 2.4; }
+.event-decoration .ny-buttons rect { fill: var(--ny-metal); } .event-decoration .ny-panel { stroke: var(--ny-snow-line); stroke-width: 1.4; }
+@keyframes ny-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes ny-glow { 0%, 100% { transform: scale(.85); opacity: .15; } 50% { transform: scale(1.15); opacity: .4; } }
+@keyframes ny-fall { 0% { transform: translateY(-20px) rotate(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(110px) rotate(120deg); opacity: 0; } }
+@keyframes ny-bob { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg) translateY(-3px); } }
+@media (max-width: 1000px) {
+  .event-decoration .ny-garland { width: 160px; height: 63px; }
+  .event-decoration .ny-tree { width: 112px; height: 112px; }
+  .event-decoration .ny-snowman { width: 62px; height: 90px; right: 0; }
+  .event-decoration .ny-snow { width: 66px; height: 143px; }
+}
+@media (max-width: 600px) {
+  .event-decoration .ny-garland { top: 40px; width: 110px; height: 43px; opacity: .85; }
+  .event-decoration .ny-snow { display: none; }
+  .event-decoration .ny-tree { width: 80px; height: 80px; left: 0; bottom: 2px; opacity: .85; }
+  .event-decoration .ny-snowman { width: 46px; height: 67px; bottom: 8px; opacity: .8; }
+}
+@media (prefers-reduced-motion: reduce) { .event-decoration[data-event-decoration] .new-year-scene * { animation: none !important; } }
 @media print { .event-decoration { display: none; } }

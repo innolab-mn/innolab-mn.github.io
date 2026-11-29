@@ -1,6 +1,6 @@
 # Static event decorations
 
-Set `EVENT_DECORATION=halloween` before building. Leave it empty (or unset) for
+Set `EVENT_DECORATION=new-year` (or `halloween`) before building. Leave it empty (or unset) for
 the normal layout. Unknown names also render nothing. Values are trimmed and
 case-insensitive. A new build and deployment are required to change the event.
 
@@ -29,6 +29,11 @@ checkbox beside the ghost pauses/resumes all loops, including with the keyboard.
 Its label is localized. `prefers-reduced-motion: reduce` disables all animations
 and hides this unneeded control. There is no client component, timer, request or
 dependency; everything renders into the static export and works without JavaScript.
+
+New Year (`new-year`) hangs blinking light garlands in both upper corners, adds slow
+snowfall at the sides, a circuit-board tree with a glowing star and a gift in the lower
+left, and a small robot snowman in the lower right. It shares the same pause control,
+reduced-motion handling, theme colors, mobile sizes and print hiding.
 
 ## Add another event
 

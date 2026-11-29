@@ -1,14 +1,15 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { localeHref, type Locale } from '@/lib/i18n';
-import { getSupabase } from '@/lib/supabase';
 import { getPaymentDetails } from '@/lib/payment-settings';
+import { turnstileSiteKey } from '@/lib/turnstile';
 import { money, type Bank } from '@/lib/shop';
-import { courseIdPattern, dayLabel, durationLabel, fullDateLabel, groupByDate, loadPublicCourse, timeRange, todayUlaanbaatar, weekdayLabel, type CourseOffering, type CourseSlot } from '@/lib/course-registration';
+import { courseIdPattern, durationLabel, fullDateLabel, groupFacts, hhmm, isoWeekday, loadPublicCourse, shortDate, submitRegistration, todayUlaanbaatar, weekdayList, weekdayShort, type CourseGroup, type CourseOffering } from '@/lib/course-registration';
 import { useMember } from './use-member';
 import { CopyValue, Notice } from './feedback';
+import Turnstile from './turnstile';
 
-type Receipt = { id: string; total: number; people: number; slots: CourseSlot[] };
+type Receipt = { id: string; total: number; people: number; group: CourseGroup };
 
 export default function CourseRegister({ locale, courseId }: { locale: Locale; courseId?: string }) {
   const en = locale === 'en';
@@ -17,12 +18,13 @@ export default function CourseRegister({ locale, courseId }: { locale: Locale; c
   const [id, setId] = useState(courseId || '');
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'error'>('loading');
   const [course, setCourse] = useState<CourseOffering | null>(null);
-  const [slots, setSlots] = useState<CourseSlot[]>([]);
+  const [groups, setGroups] = useState<CourseGroup[]>([]);
   const [bank, setBank] = useState<Bank | null>(null);
   const [people, setPeople] = useState(1);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [groupId, setGroupId] = useState('');
   const [lastName, setLastName] = useState(''); const [firstName, setFirstName] = useState('');
   const [phone, setPhone] = useState(''); const [email, setEmail] = useState('');
+  const [captcha, setCaptcha] = useState(''); const [captchaReset, setCaptchaReset] = useState(0);
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [revision, setRevision] = useState(0);
@@ -40,7 +42,7 @@ export default function CourseRegister({ locale, courseId }: { locale: Locale; c
     loadPublicCourse(id).then(result => {
       if (!active) return;
       if (!result) { setState('missing'); return; }
-      setCourse(result.course); setSlots(result.slots); setState('ready');
+      setCourse(result.course); setGroups(result.groups); setState('ready');
     }).catch(() => { if (active) setState('error'); });
     return () => { active = false; };
   }, [id, revision]);
@@ -51,51 +53,43 @@ export default function CourseRegister({ locale, courseId }: { locale: Locale; c
   useEffect(() => { if (receipt) document.getElementById('course-register-success')?.focus(); }, [receipt]);
 
   const today = todayUlaanbaatar();
-  const days = useMemo(() => groupByDate(slots.filter(s => s.slot_date >= today)), [slots, today]);
-  const chosen = useMemo(() => slots.filter(s => selected.includes(s.id)).sort((a, b) => (a.slot_date + a.start_time).localeCompare(b.slot_date + b.start_time)), [slots, selected]);
-  const chosenDays = groupByDate(chosen);
-  const perPerson = chosen.reduce((sum, s) => sum + s.price, 0);
-  const totalMinutes = chosen.reduce((sum, s) => sum + s.minutes, 0);
-  const total = perPerson * people;
+  const open = groups.filter(g => g.start_date >= today);
+  const chosen = open.find(g => g.id === groupId) || null;
+  const facts = chosen ? groupFacts(chosen) : null;
   const maxPeople = course?.max_people || 1;
-  const tooFew = chosen.some(s => (s.remaining ?? s.capacity) < people);
+  const total = (chosen?.price || 0) * people;
 
   function change() { dirty.current = true; request.current = null; setError(''); }
-  function toggle(slot: CourseSlot) { change(); setSelected(list => list.includes(slot.id) ? list.filter(x => x !== slot.id) : [...list, slot.id]); }
-  function setDay(date: string, on: boolean) {
-    change();
-    const ids = days.find(d => d.date === date)?.slots.filter(s => (s.remaining ?? s.capacity) >= people).map(s => s.id) || [];
-    setSelected(list => on ? Array.from(new Set(list.concat(ids))) : list.filter(x => !ids.includes(x)));
-  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy || !course) return;
-    if (!chosen.length) { setError(t('Дор хаяж нэг өдөр, цаг сонгоно уу.', 'Choose at least one day and time.')); document.getElementById('course-step-schedule')?.focus(); return; }
-    if (tooFew) { setError(t('Сонгосон цагт хангалттай сул суудал алга. Хүний тоо эсвэл цагаа өөрчилнө үү.', 'Not enough seats in a chosen time. Change the number of people or the time.')); return; }
+    if (!chosen) { setError(t('Ангиа сонгоно уу.', 'Choose a class.')); document.getElementById('course-step-class')?.focus(); return; }
+    if ((chosen.remaining ?? chosen.capacity) < people) { setError(t('Энэ ангид хангалттай сул суудал алга.', 'Not enough seats in this class.')); return; }
+    if (!captcha) { setError(t('"Би робот биш" шалгалтыг дуусгана уу.', 'Please complete the human check.')); document.getElementById('auth-captcha')?.focus(); return; }
     setBusy(true); setError('');
     try {
-      const db = getSupabase(); if (!db) throw new Error('unavailable');
       request.current ||= crypto.randomUUID();
-      const { data, error } = await db.rpc('register_for_course', {
-        request_id: request.current, target_course: course.id, people,
-        last_name: lastName.trim(), first_name: firstName.trim(), phone: phone.trim(), email: email.trim(),
-        slot_ids: chosen.map(s => s.id), expected_total: total,
+      const data = await submitRegistration({
+        requestId: request.current, courseId: course.id, groupId: chosen.id, people,
+        lastName: lastName.trim(), firstName: firstName.trim(), phone: phone.trim(), email: email.trim(),
+        expectedTotal: total, captchaToken: captcha,
       });
-      if (error) throw error;
       if (!data?.id) throw new Error('unavailable');
-      setReceipt({ id: data.id, total: Number(data.total), people, slots: chosen });
+      setReceipt({ id: data.id, total: Number(data.total), people, group: chosen });
     } catch (err: any) {
       const msg = err?.message || '';
-      if (msg.includes('slot_full') || msg.includes('price_changed') || msg.includes('slot_past')) { request.current = null; setRevision(x => x + 1); }
-      setError(msg.includes('slot_full') ? t('Сонгосон цагийн суудал дүүрсэн байна. Хуваарийг шинэчиллээ, өөр цаг сонгоно уу.', 'A chosen time just filled up. The schedule was refreshed; please choose another time.')
-        : msg.includes('price_changed') ? t('Үнэ өөрчлөгдсөн байна. Хуваарийг шинэчиллээ, дүнгээ дахин шалгана уу.', 'The price changed. The schedule was refreshed; please review the total.')
-        : msg.includes('slot_past') ? t('Сонгосон өдөр өнгөрсөн байна.', 'A chosen day has already passed.')
-        : msg.includes('invalid_people') ? t(`Нэг бүртгэлээр ${maxPeople} хүртэл хүн бүртгүүлнэ.`, `Up to ${maxPeople} people per registration.`)
-        : msg.includes('invalid_registration') ? t('Овог, нэр, утас, имэйлээ зөв бөглөнө үү.', 'Check your name, phone and email.')
-        : msg.includes('rate_limited') ? t('Хэт олон бүртгэл илгээлээ. Түр хүлээгээд дахин оролдоно уу.', 'Too many registrations. Please wait and try again.')
-        : msg.includes('course_unavailable') ? t('Энэ хичээлийн бүртгэл хаагдсан байна.', 'Registration for this course is closed.')
+      if (['group_full', 'price_changed', 'group_started'].includes(msg)) { request.current = null; setRevision(x => x + 1); }
+      setError(msg === 'group_full' ? t('Энэ анги дүүрсэн байна. Өөр анги сонгоно уу.', 'This class is full. Please choose another.')
+        : msg === 'price_changed' ? t('Үнэ өөрчлөгдсөн байна. Мэдээллийг шинэчиллээ, дүнгээ шалгана уу.', 'The price changed. Please review the total.')
+        : msg === 'group_started' ? t('Энэ анги хичээллэж эхэлсэн тул бүртгэл хаагдсан.', 'This class has already started.')
+        : msg === 'invalid_people' ? t(`Нэг бүртгэлээр ${maxPeople} хүртэл хүн бүртгүүлнэ.`, `Up to ${maxPeople} people per registration.`)
+        : msg === 'invalid_registration' ? t('Овог, нэр, утас, имэйлээ зөв бөглөнө үү.', 'Check your name, phone and email.')
+        : msg === 'rate_limited' ? t('Хэт олон бүртгэл илгээлээ. Түр хүлээгээд дахин оролдоно уу.', 'Too many registrations. Please wait and try again.')
+        : msg === 'course_unavailable' || msg === 'group_unavailable' ? t('Энэ хичээлийн бүртгэл хаагдсан байна.', 'Registration is closed.')
+        : msg.startsWith('captcha') ? t('"Би робот биш" шалгалт амжилтгүй боллоо. Дахин шалгаад илгээнэ үү.', 'The human check failed. Please try again.')
         : t('Бүртгэл баталгаажсангүй. Мэдээллээ өөрчлөхгүйгээр дахин илгээнэ үү.', 'Registration was not confirmed. Retry without changing the form.'));
+      setCaptcha(''); setCaptchaReset(x => x + 1);
     } finally { setBusy(false); }
   }
 
@@ -105,12 +99,21 @@ export default function CourseRegister({ locale, courseId }: { locale: Locale; c
   if (state === 'error' || !course) return <section className="container shop-page">{heading}<h1>{t('Хуваарь ачаалсангүй', 'Could not load the schedule')}</h1><Notice tone="error">{t('Интернэт холболтоо шалгаад дахин оролдоно уу.', 'Check your connection and try again.')}</Notice><button className="button" onClick={() => setRevision(x => x + 1)}>{t('Дахин оролдох', 'Retry')}</button></section>;
 
   const bankDetails = bank && <dl className="facts"><div><dt>{t('Банк', 'Bank')}</dt><dd>{bank.bank_name}</dd></div><div><dt>{t('Данс / IBAN', 'Account / IBAN')}</dt><dd><CopyValue value={bank.account_number} label={t('Данс / IBAN', 'Account / IBAN')} locale={locale} /></dd></div><div><dt>{t('Данс эзэмшигч', 'Account holder')}</dt><dd>{bank.account_name}</dd></div></dl>;
-  const scheduleList = (list: CourseSlot[]) => <ol className="cr-picked">{groupByDate(list).map(day => <li key={day.date}><strong>{fullDateLabel(day.date, en)}</strong><ul>{day.slots.map(s => <li key={s.id}><span className="cr-time">{timeRange(s)}</span><span>{durationLabel(s.minutes, en)}</span></li>)}</ul></li>)}</ol>;
+  const scheduleSummary = (g: CourseGroup) => { const f = groupFacts(g); return <dl className="cr-schedule">
+    <div><dt>{t('Анги', 'Class')}</dt><dd><strong>{g.name}</strong></dd></div>
+    <div><dt>{t('Өдрүүд', 'Days')}</dt><dd>{weekdayList(g.weekdays, en)}</dd></div>
+    <div><dt>{t('Цаг', 'Time')}</dt><dd><span className="cr-time">{hhmm(g.start_time)} – {hhmm(g.end_time)}</span> · {durationLabel(f.each, en)}</dd></div>
+    <div><dt>{t('Эхлэх', 'Starts')}</dt><dd>{fullDateLabel(f.first, en)}</dd></div>
+    <div><dt>{t('Дуусах', 'Ends')}</dt><dd>{fullDateLabel(f.last, en)}</dd></div>
+    <div><dt>{t('Нийт', 'In total')}</dt><dd>{t(`${g.weeks} долоо хоног · ${f.count} хичээл · ${durationLabel(f.totalMinutes)}`, `${g.weeks} weeks · ${f.count} lessons · ${durationLabel(f.totalMinutes, true)}`)}</dd></div>
+  </dl>; };
+  const sessionWeeks = (g: CourseGroup) => <ol className="cr-weeks">{groupFacts(g).weeks.map((week, i) => <li key={i}><span className="cr-week-label">{t(`${i + 1}-р долоо хоног`, `Week ${i + 1}`)}</span><span className="cr-week-days">{week.map(d => <span key={d} className="cr-session">{shortDate(d, en)} <small>{weekdayShort[en ? 'en' : 'mn'][isoWeekday(d)]}</small></span>)}</span></li>)}</ol>;
 
   if (receipt) return <section className="container shop-page"><div className="shop-success">{heading}
     <h1 id="course-register-success" tabIndex={-1}>{t('Бүртгэл амжилттай. Төлбөрөө шилжүүлнэ үү.', 'You are registered. Please pay by bank transfer.')}</h1>
     <p><strong>{course.title}</strong> · {receipt.people} {t('хүн', receipt.people > 1 ? 'people' : 'person')}</p>
-    {scheduleList(receipt.slots)}
+    {scheduleSummary(receipt.group)}
+    <details className="cr-all-dates"><summary>{t('Бүх хичээлийн өдрүүд', 'All lesson dates')}</summary>{sessionWeeks(receipt.group)}</details>
     <CopyValue value={receipt.id} label={t('Гүйлгээний утга / Бүртгэлийн дугаар', 'Payment reference / registration number')} locale={locale} />
     <h2>{money(receipt.total, locale)}</h2>
     {bank ? bankDetails : <Notice>{t('Төлбөрийн мэдээллийг манай ажилтан утсаар хүргүүлнэ.', 'Our staff will send payment details by phone.')}</Notice>}
@@ -119,38 +122,34 @@ export default function CourseRegister({ locale, courseId }: { locale: Locale; c
 
   return <section className="container shop-page course-register">
     <header className="shop-page-heading">{heading}<h1>{course.title}</h1>{course.description && <p>{course.description}</p>}{course.location && <p className="cr-location">📍 {course.location}</p>}</header>
-    <form className="cr-grid" onSubmit={submit} noValidate={false}>
+    <form className="cr-grid" onSubmit={submit}>
       <div className="cr-steps">
-        <fieldset className="cr-step"><legend><span className="cr-num">1</span>{t('Хүний тоо', 'Number of people')}</legend>
-          <div className="cr-stepper"><button type="button" className="button button-outline" aria-label={t('Хасах', 'Decrease')} disabled={busy || people <= 1} onClick={() => { change(); setPeople(p => Math.max(1, p - 1)); }}>−</button>
-            <input id="cr-people" type="number" inputMode="numeric" min={1} max={maxPeople} value={people} aria-label={t('Хүний тоо', 'Number of people')} disabled={busy} onChange={e => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 1 && n <= maxPeople) { change(); setPeople(n); } }} />
-            <button type="button" className="button button-outline" aria-label={t('Нэмэх', 'Increase')} disabled={busy || people >= maxPeople} onClick={() => { change(); setPeople(p => Math.min(maxPeople, p + 1)); }}>+</button>
-            <span className="shop-note">{t(`Нэг бүртгэлээр ${maxPeople} хүртэл хүн`, `Up to ${maxPeople} people`)}</span></div>
+        <fieldset className="cr-step" id="course-step-class" tabIndex={-1}><legend><span className="cr-num">1</span>{t('Ангиа сонгох', 'Choose a class')}</legend>
+          <p className="shop-note">{t('Анги бүр тогтсон гараг, цагтай. Үнэ нь нэг хүний бүтэн ангийн төлбөр.', 'Each class meets on fixed days and times. Prices are per person for the whole class.')}</p>
+          {!open.length && <div className="empty-state">{t('Одоогоор бүртгэл авч буй анги алга.', 'No classes are open right now.')}</div>}
+          <div className="cr-groups">{open.map(g => {
+            const f = groupFacts(g); const left = g.remaining ?? g.capacity; const full = left < people; const on = g.id === groupId;
+            return <div key={g.id} className={`cr-group ${on ? 'is-on' : ''} ${full && !on ? 'is-full' : ''}`}>
+              <label className="cr-group-main">
+                <input type="radio" name="course-group" checked={on} disabled={busy || (full && !on)} onChange={() => { change(); setGroupId(g.id); }} />
+                <span className="cr-group-head"><strong>{g.name}</strong><span className={`cr-seats ${left <= 3 ? 'is-low' : ''}`}>{left <= 0 ? t('Дүүрсэн', 'Full') : t(`Сул суудал: ${left}`, `${left} seats left`)}</span></span>
+                <span className="cr-weekstrip" aria-label={weekdayList(g.weekdays, en)}>{[1, 2, 3, 4, 5, 6, 7].map(d => <span key={d} className={g.weekdays.includes(d) ? 'is-day' : ''} aria-hidden="true">{weekdayShort[en ? 'en' : 'mn'][d]}</span>)}</span>
+                <span className="cr-group-days">{weekdayList(g.weekdays, en)}</span>
+                <span className="cr-time cr-group-time">{hhmm(g.start_time)} – {hhmm(g.end_time)} <small>{durationLabel(f.each, en)}</small></span>
+                <span className="cr-group-period">{shortDate(f.first, en, true)} → {shortDate(f.last, en, true)}</span>
+                <span className="cr-group-meta">{t(`${g.weeks} долоо хоног · ${f.count} хичээл · нийт ${durationLabel(f.totalMinutes)}`, `${g.weeks} weeks · ${f.count} lessons · ${durationLabel(f.totalMinutes, true)} total`)}</span>
+                <span className="cr-price"><strong>{money(g.price, locale)}</strong> <small>/ {t('хүн', 'person')}</small></span>
+              </label>
+              <details className="cr-all-dates"><summary>{t(`Бүх ${f.count} хичээлийн өдрийг харах`, `See all ${f.count} lesson dates`)}</summary>{sessionWeeks(g)}</details>
+            </div>;
+          })}</div>
         </fieldset>
 
-        <fieldset className="cr-step" id="course-step-schedule" tabIndex={-1}><legend><span className="cr-num">2</span>{t('Орох өдөр, цагаа сонгох', 'Choose days and times')}</legend>
-          <p className="shop-note">{t('Нэг өдөр хэд хэдэн цаг сонгож болно. Үнэ нь нэг хүний нэг цагт ногдоно.', 'You can pick several times on a day. Prices are per person per time slot.')}</p>
-          {!days.length && <div className="empty-state">{t('Одоогоор бүртгэл авах хуваарь алга.', 'No upcoming times are open.')}</div>}
-          <div className="cr-days">{days.map(day => {
-            const open = day.slots.filter(s => (s.remaining ?? s.capacity) >= people);
-            const all = open.length > 0 && open.every(s => selected.includes(s.id));
-            const count = day.slots.filter(s => selected.includes(s.id)).length;
-            return <section className={`cr-day ${count ? 'is-picked' : ''}`} key={day.date} aria-label={fullDateLabel(day.date, en)}>
-              <header className="cr-day-head"><div className="cr-date" aria-hidden="true"><span className="cr-date-month">{dayLabel(day.date, en).replace(/\s*\d+$/, '')}</span><span className="cr-date-day">{Number(day.date.slice(8))}</span></div>
-                <div><h3>{fullDateLabel(day.date, en)}</h3><p>{weekdayLabel(day.date, en)} · {day.slots.length} {t('цагийн сонголт', day.slots.length > 1 ? 'time options' : 'time option')}</p></div>
-                {open.length > 1 && <button type="button" className="text-link" disabled={busy} onClick={() => setDay(day.date, !all)}>{all ? t('Цуцлах', 'Clear') : t('Бүх цагийг сонгох', 'Select all')}</button>}</header>
-              <div className="cr-slots">{day.slots.map(slot => {
-                const left = slot.remaining ?? slot.capacity; const full = left < people; const on = selected.includes(slot.id);
-                return <label key={slot.id} className={`cr-slot ${on ? 'is-on' : ''} ${full && !on ? 'is-full' : ''}`}>
-                  <input type="checkbox" checked={on} disabled={busy || (full && !on)} onChange={() => toggle(slot)} />
-                  <span className="cr-time">{timeRange(slot)}</span>
-                  <span className="cr-minutes">{durationLabel(slot.minutes, en)}</span>
-                  <span className="cr-price">{money(slot.price, locale)} <small>/ {t('хүн', 'person')}</small></span>
-                  <span className={`cr-seats ${left <= 3 ? 'is-low' : ''}`}>{left <= 0 ? t('Дүүрсэн', 'Full') : full ? t(`${left} суудал үлдсэн — хүрэлцэхгүй`, `Only ${left} seats left`) : t(`Сул суудал: ${left}`, `${left} seats left`)}</span>
-                </label>;
-              })}</div>
-            </section>;
-          })}</div>
+        <fieldset className="cr-step"><legend><span className="cr-num">2</span>{t('Хүний тоо', 'Number of people')}</legend>
+          <div className="cr-stepper"><button type="button" className="button button-outline" aria-label={t('Хасах', 'Decrease')} disabled={busy || people <= 1} onClick={() => { change(); setPeople(p => Math.max(1, p - 1)); }}>−</button>
+            <input type="number" inputMode="numeric" min={1} max={maxPeople} value={people} aria-label={t('Хүний тоо', 'Number of people')} disabled={busy} onChange={e => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 1 && n <= maxPeople) { change(); setPeople(n); } }} />
+            <button type="button" className="button button-outline" aria-label={t('Нэмэх', 'Increase')} disabled={busy || people >= maxPeople} onClick={() => { change(); setPeople(p => Math.min(maxPeople, p + 1)); }}>+</button>
+            <span className="shop-note">{t(`Нэг бүртгэлээр ${maxPeople} хүртэл хүн`, `Up to ${maxPeople} people`)}</span></div>
         </fieldset>
 
         <fieldset className="cr-step cr-contact"><legend><span className="cr-num">3</span>{t('Холбоо барих мэдээлэл', 'Contact details')}</legend>
@@ -164,17 +163,17 @@ export default function CourseRegister({ locale, courseId }: { locale: Locale; c
       </div>
 
       <aside className="cr-summary" aria-live="polite"><h2><span className="cr-num">4</span>{t('Төлбөр, баталгаажуулалт', 'Payment & confirmation')}</h2>
-        {chosen.length ? scheduleList(chosen) : <p className="shop-note">{t('Өдөр, цаг сонгоход энд харагдана.', 'Your chosen days and times appear here.')}</p>}
+        {chosen ? scheduleSummary(chosen) : <p className="shop-note">{t('Анги сонгоход хуваарь энд харагдана.', 'Your class schedule appears here.')}</p>}
         <dl className="cr-totals">
-          <div><dt>{t('Сонгосон өдөр', 'Days')}</dt><dd>{chosenDays.length}</dd></div>
-          <div><dt>{t('Нийт хугацаа', 'Total time')}</dt><dd>{totalMinutes ? durationLabel(totalMinutes, en) : '—'}</dd></div>
-          <div><dt>{t('Нэг хүний төлбөр', 'Per person')}</dt><dd>{money(perPerson, locale)}</dd></div>
+          <div><dt>{t('Нэг хүний төлбөр', 'Per person')}</dt><dd>{money(chosen?.price || 0, locale)}</dd></div>
           <div><dt>{t('Хүний тоо', 'People')}</dt><dd>× {people}</dd></div>
+          {facts && facts.totalMinutes > 0 && <div><dt>{t('Нэг цагийн үнэ (хүнд)', 'Per hour (per person)')}</dt><dd>{money(Math.round((chosen!.price / facts.totalMinutes) * 60), locale)}</dd></div>}
           <div className="cr-grand"><dt>{t('Нийт төлөх', 'Total')}</dt><dd>{money(total, locale)}</dd></div>
         </dl>
         <div className="bank-option"><p><strong>{t('Дансаар төлөх', 'Bank transfer')}</strong></p>{bank ? bankDetails : <p className="shop-note">{t('Бүртгүүлсний дараа төлбөрийн мэдээллийг ажилтан хүргүүлнэ.', 'Staff will send payment details after you register.')}</p>}<p className="shop-note">{t('Гүйлгээний утгад бүртгэлийн дугаараа бичнэ. Дугаар бүртгүүлсний дараа гарна.', 'Use your registration number as the reference. It appears after you register.')}</p></div>
+        {turnstileSiteKey ? <Turnstile locale={locale} action="course_register" reset={captchaReset} onToken={setCaptcha} /> : <Notice tone="error">{t('Хамгаалалтын шалгалт тохируулагдаагүй тул одоогоор бүртгэл авах боломжгүй.', 'The human check is not configured, so registration is unavailable.')}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
-        <button className="button cr-submit" disabled={busy || !ready}>{busy ? t('Бүртгэж байна…', 'Registering…') : `${t('Бүртгүүлэх', 'Register')} · ${money(total, locale)}`} →</button>
+        <button className="button cr-submit" disabled={busy || !ready || !turnstileSiteKey}>{busy ? t('Бүртгэж байна…', 'Registering…') : `${t('Бүртгүүлэх', 'Register')} · ${money(total, locale)}`} →</button>
       </aside>
     </form>
   </section>;

@@ -3,18 +3,19 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { localeHref, type Locale } from '@/lib/i18n';
 import { getSupabase } from '@/lib/supabase';
 import { money } from '@/lib/shop';
-import { courseIdPattern, durationLabel, fullDateLabel, groupByDate, registrationStatus, timeRange, type CourseOffering, type CourseRegistration, type CourseSlot } from '@/lib/course-registration';
+import { courseIdPattern, durationLabel, groupFacts, hhmm, registrationStatus, shortDate, weekdayList, weekdayShort, type CourseGroup, type CourseOffering, type CourseRegistration } from '@/lib/course-registration';
 import { CopyValue, Notice } from './feedback';
 
 const emptyCourse: CourseOffering = { id: '', title: '', description: '', location: '', max_people: 5, published: false };
-const emptySlot = { slot_date: '', start_time: '10:00', minutes: 60, price: 20000, capacity: 10 };
+const emptyGroup = { name: '', weekdays: [] as number[], start_time: '10:00', end_time: '12:00', start_date: '', weeks: 4, price: 0, capacity: 12, sort: 0 };
 
 export default function AdminCourses({ locale }: { locale: Locale }) {
   const en = locale === 'en'; const t = (mn: string, english: string) => (en ? english : mn);
   const [courses, setCourses] = useState<CourseOffering[]>([]);
-  const [active, setActive] = useState<string>('');
+  const [active, setActive] = useState('');
   const [draft, setDraft] = useState<CourseOffering>(emptyCourse); const [isNew, setIsNew] = useState(false);
-  const [slots, setSlots] = useState<CourseSlot[]>([]); const [slotDraft, setSlotDraft] = useState(emptySlot);
+  const [groups, setGroups] = useState<CourseGroup[]>([]);
+  const [groupDraft, setGroupDraft] = useState(emptyGroup); const [editing, setEditing] = useState<string | null>(null);
   const [registrations, setRegistrations] = useState<CourseRegistration[]>([]);
   const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [message, setMessage] = useState(''); const [revision, setRevision] = useState(0);
@@ -30,14 +31,14 @@ export default function AdminCourses({ locale }: { locale: Locale }) {
       if (!active && id) { setActive(id); return; }
       const course = list.data?.find(c => c.id === id);
       if (course && !isNew) setDraft(course);
-      if (!id) { setSlots([]); setRegistrations([]); return; }
-      const [s, r] = await Promise.all([
-        db.from('course_slots').select('*').eq('course_id', id).order('slot_date').order('start_time'),
-        db.from('course_registrations').select('*, course_registration_slots(slot_id,price)').eq('course_id', id).order('created_at', { ascending: false }).limit(200),
+      if (!id) { setGroups([]); setRegistrations([]); return; }
+      const [g, r] = await Promise.all([
+        db.from('course_groups').select('*').eq('course_id', id).order('sort').order('start_date'),
+        db.from('course_registrations').select('*').eq('course_id', id).order('created_at', { ascending: false }).limit(300),
       ]);
-      if (s.error || r.error) throw s.error || r.error; if (!live) return;
-      setSlots((s.data || []).map((x: any) => ({ ...x, price: Number(x.price) }))); setRegistrations(r.data || []);
-    })().catch(() => { if (live) setError(t('Хичээлийн мэдээлэл ачаалсангүй. Migration хийгдсэн эсэх, эрхээ шалгана уу.', 'Could not load courses. Check the migration and your permissions.')); }).finally(() => { if (live) setLoading(false); });
+      if (g.error || r.error) throw g.error || r.error; if (!live) return;
+      setGroups((g.data || []).map((x: any) => ({ ...x, price: Number(x.price) }))); setRegistrations(r.data || []);
+    })().catch(() => { if (live) setError(t('Хичээлийн мэдээлэл ачаалсангүй. Эрхээ шалгана уу.', 'Could not load courses. Check your permissions.')); }).finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
   }, [active, revision]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -46,7 +47,7 @@ export default function AdminCourses({ locale }: { locale: Locale }) {
     try { const { error } = await action(); if (error) throw error; setMessage(done); setRevision(x => x + 1); return true; }
     catch (err: any) {
       const msg = err?.message || '';
-      setError(msg.includes('duplicate key') ? t('Ийм ID эсвэл өдөр/цаг аль хэдийн байна.', 'That ID or date/time already exists.') : msg.includes('foreign key') ? t('Бүртгэлтэй цаг/хичээлийг устгах боломжгүй. Оронд нь нийтлэлээс хасна уу.', 'Cannot delete something that has registrations. Unpublish it instead.') : msg.includes('check constraint') ? t('Утгуудаа шалгана уу (ID: жижиг латин үсэг, тоо, зураас).', 'Check the values (ID: lowercase letters, digits, dashes).') : t('Хадгалагдсангүй. Эрхээ шалгаад дахин оролдоно уу.', 'Not saved. Check permissions and retry.'));
+      setError(msg.includes('duplicate key') ? t('Ийм ID аль хэдийн байна.', 'That ID already exists.') : msg.includes('foreign key') ? t('Бүртгэлтэй анги/хичээлийг устгах боломжгүй. Оронд нь нийтлэлээс хасна уу.', 'Cannot delete something that has registrations. Unpublish it instead.') : msg.includes('check constraint') ? t('Утгуудаа шалгана уу: дуусах цаг эхлэхээс хойш, дор хаяж нэг гараг сонгосон байх.', 'Check the values: end after start, at least one weekday.') : t('Хадгалагдсангүй. Эрхээ шалгаад дахин оролдоно уу.', 'Not saved. Check permissions and retry.'));
       return false;
     } finally { setBusy(false); }
   }
@@ -55,20 +56,27 @@ export default function AdminCourses({ locale }: { locale: Locale }) {
     const row = { title: draft.title.trim(), description: draft.description.trim(), location: draft.location.trim(), max_people: Number(draft.max_people), published: draft.published };
     if (isNew) {
       if (!courseIdPattern.test(draft.id)) { setError(t('ID нь 2–40 тэмдэгт: жижиг латин үсэг, тоо, зураас.', 'ID: 2–40 lowercase letters, digits or dashes.')); return; }
-      if (await run(() => db.from('course_offerings').insert({ id: draft.id, ...row }), t('Хичээл нэмлээ. Одоо хуваарь нэмнэ үү.', 'Course added. Now add times.'))) { setIsNew(false); setActive(draft.id); }
+      if (await run(() => db.from('course_offerings').insert({ id: draft.id, ...row }), t('Хичээл нэмлээ. Одоо анги нэмнэ үү.', 'Course added. Now add a class.'))) { setIsNew(false); setActive(draft.id); }
     } else await run(() => db.from('course_offerings').update({ ...row, updated_at: new Date().toISOString() }).eq('id', draft.id), t('Хадгаллаа.', 'Saved.'));
   }
-  async function addSlot(e: FormEvent) {
+  async function saveGroup(e: FormEvent) {
     e.preventDefault(); const db = getSupabase()!;
-    if (await run(() => db.from('course_slots').insert({ course_id: active, ...slotDraft, minutes: Number(slotDraft.minutes), price: Number(slotDraft.price), capacity: Number(slotDraft.capacity) }), t('Цаг нэмлээ.', 'Time added.'))) setSlotDraft(s => ({ ...s, start_time: '' }));
+    if (!groupDraft.weekdays.length) { setError(t('Дор хаяж нэг гараг сонгоно уу.', 'Choose at least one weekday.')); return; }
+    const row = { ...groupDraft, name: groupDraft.name.trim(), weekdays: [...groupDraft.weekdays].sort(), weeks: Number(groupDraft.weeks), price: Number(groupDraft.price), capacity: Number(groupDraft.capacity), sort: Number(groupDraft.sort) };
+    const ok = editing
+      ? await run(() => db.from('course_groups').update(row).eq('id', editing), t('Анги шинэчиллээ.', 'Class updated.'))
+      : await run(() => db.from('course_groups').insert({ course_id: active, ...row }), t('Анги нэмлээ.', 'Class added.'));
+    if (ok) { setEditing(null); setGroupDraft(emptyGroup); }
   }
-  const booked = (slotId: string) => registrations.filter(r => r.status !== 'cancelled' && r.course_registration_slots?.some(x => x.slot_id === slotId)).reduce((n, r) => n + r.people, 0);
-  const slotById = new Map(slots.map(s => [s.id, s]));
-  const input = (key: keyof typeof emptySlot, type: string, label: string, extra: Record<string, any> = {}) => <label>{label}<input type={type} required value={slotDraft[key] as any} disabled={busy} onChange={e => setSlotDraft(s => ({ ...s, [key]: e.target.value }))} {...extra} /></label>;
+  const booked = (groupId: string) => registrations.filter(r => r.group_id === groupId && r.status !== 'cancelled').reduce((n, r) => n + r.people, 0);
+  const groupById = new Map(groups.map(g => [g.id, g]));
+  const field = (key: 'name' | 'start_time' | 'end_time' | 'start_date' | 'weeks' | 'price' | 'capacity', type: string, label: string, extra: Record<string, any> = {}) =>
+    <label>{label}<input type={type} required value={groupDraft[key] as any} disabled={busy} onChange={e => setGroupDraft(s => ({ ...s, [key]: e.target.value }))} {...extra} /></label>;
+  const preview = groupDraft.start_date && groupDraft.weekdays.length && Number(groupDraft.weeks) > 0 ? groupFacts({ ...(groupDraft as any), id: '', course_id: '', weeks: Number(groupDraft.weeks) }) : null;
 
   return <div className="admin-courses">
-    <div className="actions"><label className="admin-status-filter">{t('Хичээл сонгох', 'Choose course')}<select value={isNew ? '' : active} disabled={busy} onChange={e => { setIsNew(false); setActive(e.target.value); setMessage(''); }}>{isNew && <option value="">{t('Шинэ хичээл', 'New course')}</option>}{courses.map(c => <option key={c.id} value={c.id}>{c.title} ({c.id}){c.published ? '' : ' · ' + t('нийтлээгүй', 'draft')}</option>)}</select></label>
-      <button className="button button-outline" disabled={busy} onClick={() => { setIsNew(true); setDraft(emptyCourse); setSlots([]); setRegistrations([]); setMessage(''); }}>+ {t('Шинэ хичээл', 'New course')}</button></div>
+    <div className="actions"><label className="admin-status-filter">{t('Хичээл сонгох', 'Choose course')}<select value={isNew ? '' : active} disabled={busy} onChange={e => { setIsNew(false); setActive(e.target.value); setMessage(''); setEditing(null); setGroupDraft(emptyGroup); }}>{isNew && <option value="">{t('Шинэ хичээл', 'New course')}</option>}{courses.map(c => <option key={c.id} value={c.id}>{c.title} ({c.id}){c.published ? '' : ' · ' + t('нийтлээгүй', 'draft')}</option>)}</select></label>
+      <button className="button button-outline" disabled={busy} onClick={() => { setIsNew(true); setDraft(emptyCourse); setGroups([]); setRegistrations([]); setMessage(''); }}>+ {t('Шинэ хичээл', 'New course')}</button></div>
     {message && <Notice tone="success">{message}</Notice>}{error && <Notice tone="error">{error}</Notice>}
     {loading && !isNew ? <p role="status">{t('Ачаалж байна…', 'Loading…')}</p> : <>
       <form className="order-card admin-course-form" onSubmit={saveCourse}><h2>{isNew ? t('Шинэ хичээл', 'New course') : t('Хичээлийн мэдээлэл', 'Course details')}</h2>
@@ -79,22 +87,31 @@ export default function AdminCourses({ locale }: { locale: Locale }) {
         <label>{t('Нэг бүртгэлийн дээд хүний тоо', 'Max people per registration')}<input type="number" min={1} max={50} required value={draft.max_people} disabled={busy} onChange={e => setDraft(d => ({ ...d, max_people: Number(e.target.value) }))} /></label>
         <label className="shop-checkbox"><input type="checkbox" checked={draft.published} disabled={busy} onChange={e => setDraft(d => ({ ...d, published: e.target.checked }))} />{t('Нийтлэх (бүртгэл нээлттэй)', 'Published (registration open)')}</label>
         <div className="actions"><button className="button" disabled={busy}>{t('Хадгалах', 'Save')}</button>{!isNew && draft.published && <a className="text-link" href={localeHref('/course_register/' + draft.id, locale)} target="_blank" rel="noopener noreferrer">{t('Бүртгэлийн хуудас', 'Registration page')} ↗</a>}</div>
-        {!isNew && <p className="shop-note">{t('Шинэ хичээл шууд ажиллана. Тусдаа статик хуудас үүсгэхийн тулд дараа нь сайтаа build хийж болно.', 'New courses work right away; a later site build gives them their own static page.')}</p>}
       </form>
       {!isNew && active && <>
-        <section className="order-card"><h2>{t('Хуваарь (өдөр, цаг)', 'Schedule')}</h2>
-          {!slots.length && <p>{t('Хуваарь алга. Доороос нэмнэ үү.', 'No times yet. Add one below.')}</p>}
-          {groupByDate(slots).map(day => <div key={day.date} className="admin-course-day"><h3>{fullDateLabel(day.date, en)}</h3><ul>{day.slots.map(s => <li key={s.id}><span><b>{timeRange(s)}</b> · {durationLabel(s.minutes, en)} · {money(s.price, locale)}/{t('хүн', 'person')} · {t('бүртгэгдсэн', 'booked')} {booked(s.id)}/{s.capacity}</span><button type="button" className="text-link" disabled={busy} onClick={() => void run(() => getSupabase()!.from('course_slots').delete().eq('id', s.id), t('Цаг устгалаа.', 'Time removed.'))}>{t('Устгах', 'Delete')}</button></li>)}</ul></div>)}
-          <form className="admin-slot-form" onSubmit={addSlot}>{input('slot_date', 'date', t('Огноо', 'Date'))}{input('start_time', 'time', t('Эхлэх цаг', 'Start'))}{input('minutes', 'number', t('Минут', 'Minutes'), { min: 10, max: 720, step: 5 })}{input('price', 'number', t('Үнэ / хүн (₮)', 'Price / person'), { min: 0, step: 500 })}{input('capacity', 'number', t('Суудал', 'Seats'), { min: 1, max: 1000 })}<button className="button" disabled={busy}>+ {t('Цаг нэмэх', 'Add time')}</button></form>
+        <section className="order-card"><h2>{t('Ангиуд', 'Classes')}</h2>
+          {!groups.length && <p>{t('Анги алга. Доороос нэмнэ үү.', 'No classes yet. Add one below.')}</p>}
+          {groups.map(g => { const f = groupFacts(g); return <div key={g.id} className="admin-course-day"><h3>{g.name}</h3>
+            <p>{weekdayList(g.weekdays, en)} · <b>{hhmm(g.start_time)}–{hhmm(g.end_time)}</b> · {shortDate(f.first, en, true)} → {shortDate(f.last, en, true)} · {g.weeks} {t('долоо хоног', 'weeks')}, {f.count} {t('хичээл', 'lessons')} ({durationLabel(f.totalMinutes, en)})</p>
+            <p>{money(g.price, locale)}/{t('хүн', 'person')} · {t('бүртгэгдсэн', 'booked')} <b>{booked(g.id)}/{g.capacity}</b></p>
+            <div className="actions"><button type="button" className="text-link" disabled={busy} onClick={() => { setEditing(g.id); setGroupDraft({ name: g.name, weekdays: g.weekdays, start_time: hhmm(g.start_time), end_time: hhmm(g.end_time), start_date: g.start_date, weeks: g.weeks, price: g.price, capacity: g.capacity, sort: g.sort }); }}>{t('Засах', 'Edit')}</button>
+              <button type="button" className="text-link" disabled={busy} onClick={() => { if (window.confirm(t(`"${g.name}" ангийг устгах уу?`, `Delete "${g.name}"?`))) void run(() => getSupabase()!.from('course_groups').delete().eq('id', g.id), t('Анги устгалаа.', 'Class deleted.')); }}>{t('Устгах', 'Delete')}</button></div>
+          </div>; })}
+          <form className="admin-group-form" onSubmit={saveGroup}><h3>{editing ? t('Анги засах', 'Edit class') : t('Шинэ анги нэмэх', 'Add a class')}</h3>
+            {field('name', 'text', t('Ангийн нэр', 'Class name'), { minLength: 2, maxLength: 120, placeholder: t('Амралтын өдрийн анги', 'Weekend class') })}
+            <fieldset className="admin-weekdays"><legend>{t('Хичээллэх гарагууд', 'Weekdays')}</legend>{[1, 2, 3, 4, 5, 6, 7].map(d => <label key={d} className={groupDraft.weekdays.includes(d) ? 'is-on' : ''}><input type="checkbox" checked={groupDraft.weekdays.includes(d)} disabled={busy} onChange={e => setGroupDraft(s => ({ ...s, weekdays: e.target.checked ? [...s.weekdays, d] : s.weekdays.filter(x => x !== d) }))} />{weekdayShort[en ? 'en' : 'mn'][d]}</label>)}</fieldset>
+            <div className="admin-group-grid">{field('start_time', 'time', t('Эхлэх цаг', 'Start'))}{field('end_time', 'time', t('Дуусах цаг', 'End'))}{field('start_date', 'date', t('Эхлэх өдөр', 'First day'))}{field('weeks', 'number', t('Долоо хоног', 'Weeks'), { min: 1, max: 52 })}{field('price', 'number', t('Үнэ / хүн (₮)', 'Price / person'), { min: 0, step: 1000 })}{field('capacity', 'number', t('Суудал', 'Seats'), { min: 1, max: 1000 })}</div>
+            {preview && <p className="shop-note">{t(`Урьдчилан харах: ${preview.count} хичээл, ${shortDate(preview.first, false, true)} → ${shortDate(preview.last, false, true)}`, `Preview: ${preview.count} lessons, ${shortDate(preview.first, true, true)} → ${shortDate(preview.last, true, true)}`)}</p>}
+            <div className="actions"><button className="button" disabled={busy}>{editing ? t('Хадгалах', 'Save') : `+ ${t('Анги нэмэх', 'Add class')}`}</button>{editing && <button type="button" className="button button-outline" onClick={() => { setEditing(null); setGroupDraft(emptyGroup); }}>{t('Болих', 'Cancel')}</button>}</div>
+          </form>
         </section>
         <section><h2>{t('Бүртгэлүүд', 'Registrations')} ({registrations.length})</h2>
           {!registrations.length && <div className="empty-state">{t('Бүртгэл алга.', 'No registrations yet.')}</div>}
-          {registrations.map(r => <article className="order-card admin-order" key={r.id}><header><div><p className="eyebrow">{new Date(r.created_at).toLocaleString(en ? 'en-US' : 'mn-MN')}</p><h3>{r.last_name} {r.first_name} · {r.people} {t('хүн', 'people')}</h3><CopyValue value={r.id} label={t('Бүртгэлийн дугаар', 'Registration number')} locale={locale} /></div><span className={`order-status status-${r.status}`}>{registrationStatus(r.status, en)}</span></header>
-            <dl className="facts"><div><dt>{t('Утас', 'Phone')}</dt><dd><a href={'tel:' + r.phone}>{r.phone}</a></dd></div><div><dt>{t('Имэйл', 'Email')}</dt><dd className="shop-break"><a href={'mailto:' + r.email}>{r.email}</a></dd></div></dl>
-            <ul>{(r.course_registration_slots || []).map(x => slotById.get(x.slot_id)).filter(Boolean).sort((a, b) => (a!.slot_date + a!.start_time).localeCompare(b!.slot_date + b!.start_time)).map(s => <li key={s!.id}>{fullDateLabel(s!.slot_date, en)} · {timeRange(s!)} ({durationLabel(s!.minutes, en)})</li>)}</ul>
+          {registrations.map(r => { const g = groupById.get(r.group_id); return <article className="order-card admin-order" key={r.id}><header><div><p className="eyebrow">{new Date(r.created_at).toLocaleString(en ? 'en-US' : 'mn-MN')}</p><h3>{r.last_name} {r.first_name} · {r.people} {t('хүн', 'people')}</h3><CopyValue value={r.id} label={t('Бүртгэлийн дугаар', 'Registration number')} locale={locale} /></div><span className={`order-status status-${r.status}`}>{registrationStatus(r.status, en)}</span></header>
+            <dl className="facts"><div><dt>{t('Анги', 'Class')}</dt><dd>{g ? `${g.name} · ${weekdayList(g.weekdays, en)} ${hhmm(g.start_time)}–${hhmm(g.end_time)}` : '—'}</dd></div><div><dt>{t('Утас', 'Phone')}</dt><dd><a href={'tel:' + r.phone}>{r.phone}</a></dd></div><div><dt>{t('Имэйл', 'Email')}</dt><dd className="shop-break"><a href={'mailto:' + r.email}>{r.email}</a></dd></div></dl>
             <strong>{money(Number(r.total), locale)}</strong>
             <div className="actions">{(r.status === 'pending_payment' ? ['paid', 'cancelled'] : r.status === 'paid' ? ['cancelled'] : []).map(next => <button key={next} className={`button ${next === 'cancelled' ? 'button-outline' : ''}`} disabled={busy} onClick={() => { if (window.confirm(next === 'paid' ? t(`Дансны хуулгатай тулгасан уу? ${money(Number(r.total), locale)} төлбөрийг баталгаажуулах уу?`, `Matched with the bank statement? Confirm ${money(Number(r.total), locale)}?`) : t('Бүртгэлийг цуцлах уу? Суудал чөлөөлөгдөнө.', 'Cancel this registration? Seats are released.'))) void run(() => getSupabase()!.rpc('admin_course_registration_status', { registration_id: r.id, new_status: next }), t('Төлөв шинэчиллээ.', 'Status updated.')); }}>{registrationStatus(next, en)}</button>)}</div>
-          </article>)}
+          </article>; })}
         </section>
       </>}
     </>}

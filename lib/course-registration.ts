@@ -1,47 +1,75 @@
 import { getSupabase } from './supabase';
 
 export type CourseOffering = { id: string; title: string; description: string; location: string; max_people: number; published: boolean; created_at?: string };
-export type CourseSlot = { id: string; course_id: string; slot_date: string; start_time: string; minutes: number; price: number; capacity: number; remaining?: number };
-export type CourseRegistration = { id: string; course_id: string; last_name: string; first_name: string; phone: string; email: string; people: number; total: number; status: string; created_at: string; course_registration_slots?: { slot_id: string; price: number }[] };
+/** A class ("анги"): fixed weekdays (1 = Monday … 7 = Sunday), a daily time and a number of weeks. */
+export type CourseGroup = { id: string; course_id: string; name: string; weekdays: number[]; start_time: string; end_time: string; start_date: string; weeks: number; price: number; capacity: number; sort: number; remaining?: number };
+export type CourseRegistration = { id: string; course_id: string; group_id: string; last_name: string; first_name: string; phone: string; email: string; people: number; total: number; status: string; created_at: string };
 
 export const courseIdPattern = /^[a-z0-9][a-z0-9-]{1,39}$/;
-const weekdaysMn = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'];
-const weekdaysEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const monthsEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// Index by ISO weekday (1 = Monday … 7 = Sunday).
+export const weekdayNames = { mn: ['', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба', 'Ням'], en: ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] };
+export const weekdayShort = { mn: ['', 'Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя', 'Ня'], en: ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] };
+const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-function parts(date: string) { const [y, m, d] = date.split('-').map(Number); return { y, m, d, w: new Date(Date.UTC(y, m - 1, d)).getUTCDay() }; }
-/** "12-р сарын 5" */
-export function dayLabel(date: string, en = false) { const { m, d } = parts(date); return en ? `${monthsEn[m - 1]} ${d}` : `${m}-р сарын ${d}`; }
-/** "Бямба гараг" */
-export function weekdayLabel(date: string, en = false) { const { w } = parts(date); return en ? weekdaysEn[w] : `${weekdaysMn[w]} гараг`; }
-export function fullDateLabel(date: string, en = false) { const { y } = parts(date); return en ? `${weekdayLabel(date, true)}, ${dayLabel(date, true)}, ${y}` : `${y} оны ${dayLabel(date)}, ${weekdayLabel(date)}`; }
-export function hhmm(time: string) { return time.slice(0, 5); }
-export function endTime(time: string, minutes: number) { const [h, m] = time.split(':').map(Number); const t = h * 60 + m + minutes; return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; }
-export function timeRange(slot: Pick<CourseSlot, 'start_time' | 'minutes'>) { return `${hhmm(slot.start_time)} – ${endTime(slot.start_time, slot.minutes)}`; }
+const toUtc = (date: string) => { const [y, m, d] = date.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const fromUtc = (d: Date) => d.toISOString().slice(0, 10);
+export const isoWeekday = (date: string) => { const w = toUtc(date).getUTCDay(); return w === 0 ? 7 : w; };
+/** "12-р сарын 5" / "Dec 5" (year added when it differs from `yearOf`). */
+export function shortDate(date: string, en = false, withYear = false) {
+  const [y, m, d] = date.split('-').map(Number);
+  return en ? `${monthsEn[m - 1]} ${d}${withYear ? `, ${y}` : ''}` : `${withYear ? `${y} оны ` : ''}${m}-р сарын ${d}`;
+}
+export function fullDateLabel(date: string, en = false) { return `${shortDate(date, en, true)}, ${weekdayNames[en ? 'en' : 'mn'][isoWeekday(date)]}${en ? '' : ' гараг'}`; }
+export const hhmm = (time: string) => time.slice(0, 5);
+export const minutesBetween = (a: string, b: string) => { const [h1, m1] = a.split(':').map(Number); const [h2, m2] = b.split(':').map(Number); return h2 * 60 + m2 - (h1 * 60 + m1); };
 export function durationLabel(minutes: number, en = false) {
   const h = Math.floor(minutes / 60), m = minutes % 60;
   const pretty = en ? [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ') : [h && `${h} цаг`, m && `${m} мин`].filter(Boolean).join(' ');
-  return en ? `${minutes} minutes${h ? ` (${pretty})` : ''}` : `${minutes} минут${h ? ` (${pretty})` : ''}`;
+  return en ? `${minutes} min${h ? ` (${pretty})` : ''}` : `${minutes} минут${h ? ` (${pretty})` : ''}`;
 }
+export const weekdayList = (days: number[], en = false) => [...days].sort((a, b) => a - b).map(d => weekdayNames[en ? 'en' : 'mn'][d]).join(', ');
+
+/** Every lesson date of a class, grouped by week. */
+export function groupSessions(group: Pick<CourseGroup, 'weekdays' | 'start_date' | 'weeks'>) {
+  const start = toUtc(group.start_date); const weeks: string[][] = [];
+  for (let i = 0; i < group.weeks * 7; i++) {
+    const day = new Date(start.getTime() + i * 86400000); const date = fromUtc(day);
+    if (!group.weekdays.includes(isoWeekday(date))) continue;
+    (weeks[Math.floor(i / 7)] ||= []).push(date);
+  }
+  const dates = weeks.flat();
+  return { weeks: weeks.filter(Boolean), dates, first: dates[0], last: dates[dates.length - 1] };
+}
+export function groupFacts(group: CourseGroup) {
+  const s = groupSessions(group); const each = minutesBetween(group.start_time, group.end_time);
+  return { ...s, count: s.dates.length, each, totalMinutes: each * s.dates.length };
+}
+
 /** Today in Ulaanbaatar, as YYYY-MM-DD. */
 export function todayUlaanbaatar() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ulaanbaatar', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
-export function groupByDate(slots: CourseSlot[]) {
-  const map = new Map<string, CourseSlot[]>();
-  for (const s of [...slots].sort((a, b) => (a.slot_date + a.start_time).localeCompare(b.slot_date + b.start_time))) map.set(s.slot_date, [...(map.get(s.slot_date) || []), s]);
-  return Array.from(map.entries()).map(([date, items]) => ({ date, slots: items }));
-}
 
 export async function loadPublicCourse(id: string) {
   const db = getSupabase(); if (!db) throw new Error('not_configured');
-  const [course, slots, availability] = await Promise.all([
+  const [course, groups, availability] = await Promise.all([
     db.from('course_offerings').select('id,title,description,location,max_people,published').eq('id', id).maybeSingle(),
-    db.from('course_slots').select('id,course_id,slot_date,start_time,minutes,price,capacity').eq('course_id', id).order('slot_date').order('start_time'),
-    db.rpc('course_slot_availability', { target_course: id }),
+    db.from('course_groups').select('*').eq('course_id', id).order('sort').order('start_date'),
+    db.rpc('course_group_availability', { target_course: id }),
   ]);
-  if (course.error || slots.error || availability.error) throw new Error('unavailable');
+  if (course.error || groups.error || availability.error) throw new Error('unavailable');
   if (!course.data) return null;
-  const remaining = new Map<string, number>((availability.data || []).map((r: any) => [r.slot_id, r.remaining]));
-  return { course: course.data as CourseOffering, slots: (slots.data || []).map((s: any) => ({ ...s, price: Number(s.price), remaining: remaining.get(s.id) ?? s.capacity })) as CourseSlot[] };
+  const remaining = new Map<string, number>((availability.data || []).map((r: any) => [r.group_id, r.remaining]));
+  return { course: course.data as CourseOffering, groups: (groups.data || []).map((g: any) => ({ ...g, price: Number(g.price), remaining: remaining.get(g.id) ?? g.capacity })) as CourseGroup[] };
+}
+
+/** Submits through the course-register Edge Function, which checks Turnstile first. */
+export async function submitRegistration(body: Record<string, unknown>) {
+  const db = getSupabase(); if (!db) throw new Error('unavailable');
+  const { data, error } = await db.functions.invoke('course-register', { body });
+  if (error) {
+    const detail = (error as any).context instanceof Response ? await (error as any).context.json().catch(() => null) : null;
+    throw new Error(detail?.error || 'unavailable');
+  }
+  return data as { id: string; total: number };
 }
 
 /** Build-time list of published course ids, so each gets a static page. */

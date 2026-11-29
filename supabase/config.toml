@@ -5,6 +5,10 @@ project_id = "innolab-members"
 [functions.username-login]
 verify_jwt = false
 
+# Turnstile and the optional member session are verified in the handler.
+[functions.course-register]
+verify_jwt = false
+
 # Auth.getUser + current database superadmin role are verified in the handler.
 [functions.trigger-build]
 verify_jwt = false

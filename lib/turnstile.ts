@@ -9,7 +9,7 @@ export type TurnstileApi = {
   ready: (callback: () => void) => void;
   render: (container: HTMLElement, options: {
     sitekey: string; theme: "light" | "dark"; language: "en" | "auto";
-    size: "flexible" | "compact"; action: "login" | "register" | "forgot";
+    size: "flexible" | "compact"; action: "login" | "register" | "forgot" | "course_register";
     "response-field": false; callback: (token: string) => void;
     "expired-callback": () => void; "error-callback": () => void;
     "timeout-callback": () => void;
