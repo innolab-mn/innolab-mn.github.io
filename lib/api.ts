@@ -111,6 +111,9 @@ const PRODUCTS_GRAPHQL_FIELDS = `
 const COURSE_GRAPHQL_FIELDS = `
   slug
   title
+  short {
+    json
+  }
   imageCollection {
     items {
       url
@@ -149,6 +152,9 @@ const COURSE_GRAPHQL_FIELDS = `
 const COURSES_GRAPHQL_FIELDS = `
   slug
   title
+  short {
+    json
+  }
   imageCollection {
     items {
       url

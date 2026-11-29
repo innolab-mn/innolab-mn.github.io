@@ -45,7 +45,7 @@ export default function CourseRegisterList({ locale, catalog = [] }: { locale: L
           <div className="cr-card-body">
             {linked && <p className="eyebrow">{linked.category}</p>}
             <h2>{course.title}</h2>
-            <p>{course.description || linked?.summary}</p>
+            {course.description && <p>{course.description}</p>}
             <ul className="cr-card-classes">{groups.map(g => { const f = groupFacts(g); return <li key={g.id}>
               <strong>{g.name}</strong>
               <span>{weekdayList(g.weekdays, en)} · <span className="cr-time">{hhmm(g.start_time)}–{hhmm(g.end_time)}</span></span>

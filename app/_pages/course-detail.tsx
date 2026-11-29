@@ -2,6 +2,7 @@ import { type Locale, translator, localeHref } from "@/lib/i18n";
 import { notFound } from "next/navigation";
 import { getAllCourses, getCourseAndMoreCourses } from "@/lib/api";
 import { courseInfo } from "@/lib/course-info";
+import { richTextPlain } from "@/lib/rich-text-plain";
 import { publishedCourseLinks } from "@/lib/course-registration";
 import { Facebook_CHAT_URL } from "@/lib/constants";
 import {
@@ -49,7 +50,7 @@ export default async function CourseDetail({
       <PageHeader
         label={info.category}
         title={info.title}
-        intro={info.summary}
+        intro={richTextPlain(course.short) || undefined}
         back={{ href: "/courses", label: t("Бүх сургалт") }}
         actions={
           <>
@@ -81,16 +82,6 @@ export default async function CourseDetail({
               }
             />
           )}
-          {info.outcomes.length > 0 && (
-            <section className="detail-summary">
-              <h2>{t("Та юу хийж сурах вэ?")}</h2>
-              <ul>
-                {info.outcomes.map((text) => (
-                  <li key={text}>{t(text)}</li>
-                ))}
-              </ul>
-            </section>
-          )}
           <div className="content-prose">
             <RichContent content={course.content} locale={locale} />
           </div>
@@ -105,10 +96,6 @@ export default async function CourseDetail({
             />
           </h2>
           <dl className="facts">
-            <div>
-              <dt>{t("Хэнд зориулсан")}</dt>
-              <dd>{t(info.audience)}</dd>
-            </div>
             <div>
               <dt>{t("Хугацаа")}</dt>
               <dd>{t(info.duration || "Лавлана уу")}</dd>

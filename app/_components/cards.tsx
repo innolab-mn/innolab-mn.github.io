@@ -1,6 +1,7 @@
 import { type Locale, translator, localeHref } from "@/lib/i18n";
 import { ArrowUpRight, firstImage, img, Price, formatDate } from "./ui";
 import { courseInfo, productCategory } from "@/lib/course-info";
+import { richTextPlain } from "@/lib/rich-text-plain";
 import { AddToCart } from './cart-controls';
 export function CourseCard({
   course,
@@ -37,10 +38,9 @@ export function CourseCard({
       </figure>
       <div className="card-meta">
         <span>{t(info.duration || "Хугацааг лавлах")}</span>
-        <span>{t(info.audience)}</span>
       </div>
       <h3>{t(info.title)}</h3>
-      <p>{t(info.summary)}</p>
+      {richTextPlain(course.short) && <p>{richTextPlain(course.short)}</p>}
       <div className="card-bottom">
         <Price
           price={course.price}

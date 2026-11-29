@@ -118,23 +118,12 @@ export default function CourseRegister({ locale, courseId, catalog = [] }: { loc
     <details className="cr-all-dates"><summary>{t('Бүх хичээлийн өдрүүд', 'All lesson dates')}</summary>{sessionWeeks(receipt.group)}</details>
     <CopyValue value={receipt.reference} label={t('Гүйлгээний утга: утасны дугаар, нэр', 'Transfer reference: phone number and name')} locale={locale} />
     <h2>{money(receipt.total, locale)}</h2>
-    {bank ? bankDetails : <Notice>{t('Төлбөрийн мэдээллийг манай ажилтан утсаар хүргүүлнэ.', 'Our staff will send payment details by phone.')}</Notice>}
+    {bank ? bankDetails : <Notice>{t('Төлбөрийн мэдээллийг 86001161 дугаараас холбогдон хүргэнэ.', 'We will contact you from 86001161 with the payment details.')}</Notice>}
     <p>{t('Гүйлгээний утгад утасны дугаар, нэрээ бичихэд хангалттай. Төлбөр орсны дараа ажилтан баталгаажуулж, тантай холбогдоно.', 'Just write your phone number and name as the transfer reference. Staff will confirm once the payment arrives.')}</p>
     <a className="button" href={localeHref(member ? '/members' : '/courses', locale)}>{t('Үргэлжлүүлэх', 'Continue')} →</a></div></section>;
 
   return <section className="container shop-page course-register">
-    <header className="shop-page-heading">{heading}<h1>{course.title}</h1>{course.description && <p>{course.description}</p>}{course.location && <p className="cr-location">📍 {course.location}</p>}</header>
-    {linked && <section className="cr-course-info" aria-labelledby="cr-course-info-title">
-      {linked.image && <img src={`${linked.image}?w=720&fm=webp`} alt="" width="720" height="460" loading="lazy" />}
-      <div>
-        <p className="eyebrow">{linked.category}</p>
-        <h2 id="cr-course-info-title">{linked.title}</h2>
-        <p>{linked.summary}</p>
-        {linked.outcomes.length > 0 && <><h3>{t('Та юу хийж сурах вэ?', 'What you will learn')}</h3><ul>{linked.outcomes.map(o => <li key={o}>{o}</li>)}</ul></>}
-        <dl className="facts"><div><dt>{t('Хэнд зориулсан', 'For')}</dt><dd>{linked.audience}</dd></div>{linked.duration && <div><dt>{t('Хугацаа', 'Duration')}</dt><dd>{linked.duration}</dd></div>}</dl>
-        <a className="text-link" href={localeHref('/courses/' + linked.slug, locale)}>{t('Сургалтын бүтэн хөтөлбөр үзэх', 'See the full syllabus')} →</a>
-      </div>
-    </section>}
+    <header className="shop-page-heading">{heading}<h1>{course.title}</h1>{course.description && <p>{course.description}</p>}{course.location && <p className="cr-location">📍 {course.location}</p>}{linked && <p className="cr-course-link"><a className="text-link" href={localeHref('/courses/' + linked.slug, locale)}>{t('Сургалтын мэдээлэл үзэх', 'See course details')} →</a></p>}</header>
     <form className="cr-grid" onSubmit={submit}>
       <div className="cr-steps">
         <fieldset className="cr-step" id="course-step-class" tabIndex={-1}><legend><span className="cr-num">1</span>{t('Ангиа сонгох', 'Choose a class')}</legend>
