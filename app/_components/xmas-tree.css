@@ -1,0 +1,142 @@
+/* Family-name Christmas tree order page (/creative/family_name_xmas_tree): compact, icon-led, mobile first. */
+.xt-body { margin: 0; }
+.xt-app { --xt-accent: #1f7a3a; --xt-stage-h: 44vh; min-height: 100vh; display: flex; flex-direction: column; padding-bottom: 76px; }
+.xt-icon-svg { flex-shrink: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Top bar: logo and About us only */
+.xt-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--surface); position: relative; z-index: 7; }
+.xt-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; color: inherit; text-decoration: none; }
+.xt-about { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: inherit; text-decoration: none; background: var(--surface-raised); }
+.xt-about:hover { border-color: var(--xt-accent); }
+
+.xt-main { width: 100%; max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(340px, 1fr); grid-template-areas: "title title" "stage editor"; gap: 14px 24px; padding: 14px 16px 0; align-items: start; box-sizing: border-box; }
+.xt-title { grid-area: title; margin: 0; font-size: clamp(20px, 3vw, 28px); line-height: 1.2; }
+
+/* 3D stage */
+.xt-stage { grid-area: stage; position: sticky; top: 12px; border-radius: 14px; overflow: hidden; background: #14202a; box-shadow: 0 10px 30px #0000002a; }
+.xt-canvas { display: block; width: 100%; height: min(78vh, 680px); touch-action: pan-y; cursor: grab; }
+.xt-canvas:active { cursor: grabbing; }
+.xt-overlay { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #f3ead8; pointer-events: none; }
+.xt-spinner { display: inline-block; width: 26px; height: 26px; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: xt-spin .8s linear infinite; vertical-align: middle; }
+.xt-buy .xt-spinner { width: 18px; height: 18px; border-width: 2px; }
+@keyframes xt-spin { to { transform: rotate(360deg); } }
+.xt-stage-tools { position: absolute; top: 10px; right: 10px; display: grid; gap: 8px; }
+.xt-fab { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #ffffff40; background: #0d151dcc; color: #fff; cursor: pointer; backdrop-filter: blur(6px); }
+.xt-fab[aria-pressed="true"] { background: var(--xt-accent); }
+.xt-check { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 8px; width: fit-content; max-width: calc(100% - 20px); box-sizing: border-box; padding: 7px 12px; border-radius: 999px; font-size: 13px; color: #fff; background: #0d151dcc; backdrop-filter: blur(6px); }
+.xt-check.is-ok { color: #a8f0b8; }
+.xt-check.is-warn { color: #ffd479; }
+.xt-check.is-bad { color: #ffb4a8; border-radius: 14px; flex-wrap: wrap; }
+.xt-check span { min-width: 0; overflow-wrap: anywhere; }
+.xt-fix { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: 0; border-radius: 999px; background: #ffb4a8; color: #3a0d06; font-weight: 700; font-size: 13px; cursor: pointer; }
+
+/* Editor: icon tabs and one panel */
+.xt-editor { grid-area: editor; min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.xt-tabs { display: grid; grid-template-columns: repeat(6, 1fr); border-bottom: 1px solid var(--line); background: var(--surface-raised); border-radius: 14px 14px 0 0; }
+.xt-tabs button { display: grid; justify-items: center; gap: 3px; padding: 10px 2px 8px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; }
+.xt-tabs button.is-on { color: var(--xt-accent); border-bottom-color: var(--xt-accent); }
+.xt-panel { padding: 14px; display: grid; gap: 12px; }
+
+.xt-names { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: xt; }
+.xt-names li { display: flex; align-items: center; gap: 4px; counter-increment: xt; }
+.xt-names li::before { content: counter(xt); width: 16px; flex-shrink: 0; color: var(--muted); font-size: 12px; text-align: right; }
+.xt-names input { flex: 1; width: 0; min-width: 0; margin: 0; height: 38px; padding: 0 10px; box-sizing: border-box; }
+.xt-ib { width: 32px; height: 36px; display: grid; place-items: center; flex-shrink: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); color: inherit; font-size: 18px; cursor: pointer; }
+.xt-ib:disabled { opacity: .35; cursor: default; }
+.xt-turn { display: inline-flex; align-items: center; gap: 2px; }
+.xt-turn output { width: 30px; text-align: center; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.xt-turn output.is-on { color: var(--xt-accent); font-weight: 700; }
+
+.xt-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.xt-chip, .xt-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface-raised); color: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+.xt-chip.is-on, .xt-seg button.is-on { border-color: var(--xt-accent); color: var(--xt-accent); box-shadow: inset 0 0 0 1px var(--xt-accent); }
+.xt-chip:disabled, .xt-seg button:disabled { opacity: .45; cursor: default; }
+.xt-seg { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.xt-seg-wide { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); }
+.xt-seg-wide button { border-radius: 10px; flex-direction: column; gap: 0; padding: 6px 8px; min-height: 48px; }
+.xt-seg-wide small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.xt-hint { margin: 0; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+
+.xt-inline-field { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-raised); color: var(--muted); }
+.xt-inline-field:focus-within { border-color: var(--xt-accent); }
+.xt-inline-field input, .xt-inline-field select { flex: 1; min-width: 0; margin: 0; height: 42px; border: 0; background: transparent; padding: 0; color: var(--text, inherit); box-shadow: none; outline: none; font-size: 15px; }
+.xt-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.xt-fields .xt-wide { grid-column: 1 / -1; }
+
+.xt-fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.xt-font { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface-raised); color: var(--muted); font-size: 11px; cursor: pointer; }
+.xt-font img { width: 100%; max-width: 140px; height: auto; }
+.xt-font.is-on { border-color: var(--xt-accent); box-shadow: inset 0 0 0 1px var(--xt-accent); }
+[data-theme="dark"] .xt-font img { filter: brightness(1.9); }
+
+.xt-colors { display: grid; gap: 10px; }
+.xt-swatch-row { display: flex; align-items: center; gap: 10px; }
+.xt-swatch-icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: var(--surface-raised); border: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.xt-swatch { width: 38px; height: 38px; border-radius: 50%; border: 2px solid #00000022; cursor: pointer; padding: 0; }
+.xt-swatch.is-on { outline: 3px solid var(--xt-accent); outline-offset: 2px; }
+
+.xt-range { display: grid; grid-template-columns: 24px 1fr 34px; align-items: center; gap: 10px; margin: 0; color: var(--muted); }
+.xt-range input { width: 100%; margin: 0; padding: 0; accent-color: var(--xt-accent); min-height: 32px; }
+.xt-range output { text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.xt-stands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.xt-stand { display: grid; justify-items: center; gap: 4px; padding: 10px 4px 8px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface-raised); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+.xt-stand.is-on { border-color: var(--xt-accent); color: var(--xt-accent); box-shadow: inset 0 0 0 1px var(--xt-accent); }
+
+.xt-order { display: grid; gap: 10px; }
+.xt-stepper { display: inline-flex; align-items: center; gap: 4px; }
+.xt-stepper output { width: 30px; text-align: center; font-weight: 700; }
+.xt-bill { margin: 0; display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--surface-raised); font-size: 13px; }
+.xt-bill div { display: flex; justify-content: space-between; gap: 10px; }
+.xt-bill dt { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.xt-bill dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.xt-bank summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+.xt-order .auth-captcha { margin: 0; }
+
+/* Sticky price bar */
+.xt-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px #0000001a; }
+.xt-bar-price { display: grid; line-height: 1.25; }
+.xt-bar-price strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.xt-bar-price small { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.xt-buy { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; font-size: 16px; }
+
+/* Receipt */
+.xt-receipt { width: 100%; max-width: 520px; margin: 0 auto; padding: 28px 16px; display: grid; gap: 14px; justify-items: center; text-align: center; box-sizing: border-box; }
+.xt-receipt h1 { margin: 0; font-size: 24px; }
+.xt-done { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: var(--xt-accent); color: #fff; }
+.xt-receipt-names { margin: 0; font-weight: 700; }
+.xt-pay { display: grid; gap: 2px; }
+.xt-pay strong { font-size: 30px; }
+.xt-receipt .facts { width: 100%; text-align: left; }
+.xt-eta { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+
+@media (max-width: 900px) {
+  .xt-main { grid-template-columns: 1fr; grid-template-areas: "title" "stage" "editor"; padding: 10px 10px 0; gap: 10px; }
+  .xt-title { font-size: 18px; }
+  .xt-stage { top: 0; z-index: 5; border-radius: 12px; }
+  /* While filling in the order form the preview scrolls away, so the fields get the whole screen. */
+  .is-ordering .xt-stage { position: relative; }
+  .is-ordering .xt-canvas { height: 30vh; }
+  .xt-canvas { height: var(--xt-stage-h); min-height: 230px; }
+  .xt-tabs button span { font-size: 10px; }
+  .xt-fab { width: 36px; height: 36px; }
+  .xt-check { font-size: 12px; padding: 6px 10px; }
+  .xt-fields { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .xt-names li { gap: 3px; }
+  .xt-ib { width: 29px; height: 34px; }
+  .xt-turn output { width: 26px; }
+  .xt-buy { padding: 0 14px; }
+}
+
+/* Admin: tree orders with a 3D view and STL download (inside the site layout) */
+.xt-admin-names { font-weight: 700; font-size: 17px; margin: 4px 0 8px; }
+.xt-admin-colors { display: flex; gap: 6px; }
+.xt-admin-colors span { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); }
+.xt-admin-viewer { position: relative; margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #14202a; }
+.xt-admin-viewer .xt-canvas { height: min(60vh, 520px); }
+.xt-tools { display: flex; padding: 8px 10px; background: var(--surface); border-top: 1px solid var(--line); gap: 8px; justify-content: center; flex-wrap: wrap; }
+.xt-tools .button { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+.xt-tools small { font-weight: 400; opacity: .8; }

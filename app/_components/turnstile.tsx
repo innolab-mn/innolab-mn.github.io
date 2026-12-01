@@ -5,7 +5,7 @@ import { memberCopy } from "@/lib/member-copy";
 import type { Locale } from "@/lib/i18n";
 
 export default function Turnstile({ locale, action, reset, onToken }: {
-  locale: Locale; action: "login" | "register" | "forgot" | "course_register"; reset: number;
+  locale: Locale; action: "login" | "register" | "forgot" | "course_register" | "creative_order"; reset: number;
   onToken: (token: string) => void;
 }) {
   const copy = memberCopy(locale);

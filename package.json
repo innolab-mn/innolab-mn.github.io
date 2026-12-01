@@ -11,25 +11,29 @@
     "start": "node scripts/preview.mjs",
     "setup": "node ./lib/setup.js",
     "check:shop": "node scripts/check-shop.mjs",
-    "check:build-control": "node scripts/check-build-control.mjs"
+    "check:build-control": "node scripts/check-build-control.mjs",
+    "check:xmas-tree": "node scripts/check-xmas-tree.mjs",
+    "build:xmas-fonts": "node scripts/build-xmas-fonts.mjs"
   },
   "dependencies": {
-    "@contentful/rich-text-react-renderer": "^15.17.1",
+    "@contentful/rich-text-react-renderer": "^16.0.0",
     "@contentful/rich-text-types": "^16.2.1",
     "@contentful/vercel-nextjs-toolkit": "latest",
     "@supabase/supabase-js": "^2.118.0",
     "@tailwindcss/typography": "0.5.9",
     "@types/node": "^20.5.0",
-    "@types/react": "^18.2.20",
-    "@types/react-dom": "^18.2.7",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.187.0",
     "autoprefixer": "10.4.15",
     "contentful-import": "^10.0.0",
     "date-fns": "2.30.0",
     "next": "latest",
     "postcss": "^8.5.28",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
     "tailwindcss": "^3.3.3",
+    "three": "^0.187.0",
     "typescript": "^5.1.6"
   },
   "overrides": {
@@ -37,6 +41,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.11",
-    "cross-env": "^10.1.0"
+    "cross-env": "^10.1.0",
+    "opentype.js": "^2.0.0"
   }
 }

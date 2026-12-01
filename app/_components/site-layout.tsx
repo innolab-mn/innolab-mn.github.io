@@ -6,6 +6,7 @@ import "@/app/_components/members.css";
 import '@/app/_components/shop.css';
 import '@/app/_components/interface.css';
 import '@/app/_components/course-register.css';
+import '@/app/_components/xmas-tree.css'; // admin tree orders reuse the viewer styles
 import { Inter } from "next/font/google";
 import GoogleAnalytics from "@/app/googleAnalytics";
 import Navigation from "./navigation";

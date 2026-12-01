@@ -1,0 +1,54 @@
+// Checks the family-name Christmas tree order migration in PGlite.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite();
+await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;
+create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb,email_confirmed_at timestamptz);
+create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+grant usage on schema auth to authenticated,anon;`);
+for(const f of ['202610220001_members.sql','202610240001_shop_roles.sql','202612010001_xmas_tree_orders.sql','202612010002_xmas_tree_volume_pricing.sql','202612010003_xmas_tree_height_pricing.sql','202612010004_xmas_tree_rural_delivery.sql'])
+  await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
+const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'];
+for(const [i,id] of ids.entries())await db.query(`insert into auth.users values($1,$2,$3,now())`,[id,`u${i}@example.test`,JSON.stringify({username:`user${i}`,first_name:'Нэр',last_name:'Овог'})]);
+await db.query(`insert into private.member_roles values($1,'admin')`,[ids[0]]);
+async function as(role,id,sql,params=[]){await db.exec('begin');try{await db.exec(`set local role ${role}`);await db.query("select set_config('request.jwt.claim.sub',$1,true)",[id||'']);const r=await db.query(sql,params);await db.exec('commit');return r;}catch(e){await db.exec('rollback');throw e;}}
+
+const sql='select public.place_xmas_tree_order($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) as r';
+const rid=n=>`30000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+const design={names:['Ээж','Аав','Тэмүүлэн'],turns:[0,0,0],font:'rubik',bottomText:'2027',shape:'tree',stand:'plate'};
+const args=(n,x={})=>{const a={user:null,design,size:'20',material:'pla',quantity:2,delivery:'ub',district:'Баянзүрх',address:'13-р хороо, 5-р байр',phone:'9911 2233',volume:1000,total:45000*2+15000,...x};
+  return [a.user,rid(n),JSON.stringify(a.design),a.size,a.material,a.quantity,a.delivery,a.district,a.address,'Бат','Болд',a.phone,'bold@example.test','',a.volume,a.total];};
+await assert.rejects(as('anon',null,sql,args(1)),/permission denied/,'browsers cannot bypass the captcha function');
+await assert.rejects(as('authenticated',ids[1],sql,args(1)),/permission denied/);
+await assert.rejects(as('service_role',null,sql,args(1,{total:1})),/price_changed/);
+await assert.rejects(as('service_role',null,sql,args(1,{design:{...design,names:[]}})),/invalid_design/);
+await assert.rejects(as('service_role',null,sql,args(1,{design:{...design,names:['x'.repeat(21)]}})),/invalid_design/);
+await assert.rejects(as('service_role',null,sql,args(1,{district:''})),/invalid_order/,'delivery needs an address');
+await assert.rejects(as('service_role',null,sql,args(1,{size:'XL'})),/invalid_order|check constraint/);
+await assert.rejects(as('service_role',null,sql,args(1,{volume:99999})),/invalid_volume/,'volume must be plausible');
+await assert.rejects(as('service_role',null,sql,args(1,{material:'wood'})),/invalid_order/,'PLA only');
+const rural=(await as('service_role',null,sql,args(4,{delivery:'rural',district:'Дархан-Уул',address:'Шарын гол сум, Бат 99112233',quantity:1,total:45000,phone:'66001122'}))).rows[0].r;
+assert.equal(Number(rural.total),45000,'countryside: no delivery charge, sent by bus');
+await assert.rejects(as('service_role',null,sql,args(5,{delivery:'rural',district:'',quantity:1,total:45000,phone:'66001133'})),/invalid_order/,'countryside needs an aimag');
+await assert.rejects(as('service_role',null,sql,args(1,{design:{...design,stand:'castle'}})),/invalid_design/);
+await assert.rejects(as('service_role',null,sql,args(1,{design:{...design,turns:[0,0]}})),/invalid_design/,'one turn per name');
+const turnedTotal=(45000+8000)*2+15000;
+await assert.rejects(as('service_role',null,sql,args(3,{design:{...design,turns:[0,10,0]}})),/price_changed/,'turned names cost extra');
+assert.equal(Number((await as('service_role',null,sql,args(3,{design:{...design,turns:[0,10,0]},total:turnedTotal,phone:'77001122'}))).rows[0].r.total),turnedTotal);
+const order=(await as('service_role',null,sql,args(1))).rows[0].r;
+assert.equal(Number(order.total),105000,'height price per unit, plus delivery');
+const today=(await db.query("select ((now() at time zone 'Asia/Ulaanbaatar')::date + 3)::text as d")).rows[0].d;
+assert.equal(String(order.delivery_date),today,'delivery date is three days out');
+assert.deepEqual((await as('service_role',null,sql,args(1))).rows[0].r,order,'retry is idempotent');
+const pickup=(await as('service_role',null,sql,args(2,{user:ids[1],delivery:'pickup',district:'',address:'',quantity:1,size:'10',material:'pla',volume:300,total:25000,phone:'88112233'}))).rows[0].r;
+assert.equal(Number(pickup.total),25000,'pick-up has no delivery fee');
+assert.equal((await as('authenticated',ids[1],'select * from public.xmas_tree_orders')).rows.length,1,'members see their own');
+assert.equal((await as('authenticated',ids[0],'select * from public.xmas_tree_orders')).rows.length,4,'staff see all');
+await assert.rejects(as('anon',null,'select * from public.xmas_tree_orders'),/permission denied/);
+await assert.rejects(as('authenticated',ids[1],"select public.admin_xmas_tree_order_status($1,'paid')",[rid(1)]),/forbidden/);
+await as('authenticated',ids[0],"select public.admin_xmas_tree_order_status($1,'paid')",[rid(1)]);
+assert.equal((await db.query('select status from public.xmas_tree_orders where id=$1',[rid(1)])).rows[0].status,'paid');
+for(let n=10;n<14;n++)await as('service_role',null,sql,args(n));
+await assert.rejects(as('service_role',null,sql,args(20)),/rate_limited/,'five orders per phone per hour');
+console.log('xmas tree orders: ok');

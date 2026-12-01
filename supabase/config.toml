@@ -9,6 +9,10 @@ verify_jwt = false
 [functions.course-register]
 verify_jwt = false
 
+# Family-name Christmas tree orders: Turnstile and the optional member session are verified in the handler.
+[functions.xmas-tree-order]
+verify_jwt = false
+
 # Auth.getUser + current database superadmin role are verified in the handler.
 [functions.trigger-build]
 verify_jwt = false
