@@ -44,6 +44,11 @@ for (const [file, html] of pages) {
     checkedLinks++;
     const url = new URL(href, `https://preview.local${route}`);
     const requested = path.join(root, decodeURIComponent(url.pathname));
+    // downloadable files (PDF and other assets) only need to exist
+    if (path.extname(requested) && !requested.endsWith(".html")) {
+      if (!existsSync(requested)) errors.push(`${route}: missing file ${href}`);
+      continue;
+    }
     const target = [
       requested,
       requested + ".html",

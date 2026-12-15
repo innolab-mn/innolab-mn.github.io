@@ -246,6 +246,10 @@ export function LandingFooter({
               <li>
                 <a href={localeHref("/products", locale)}>{t("Дэлгүүр")}</a>
               </li>
+              <li>
+                {/* Mongolian-only page */}
+                <a href="/rubic_cube">{t("Рубик шооны загварууд")}</a>
+              </li>
             </ul>
           </div>
           <div>

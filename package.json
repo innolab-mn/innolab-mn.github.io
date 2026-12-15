@@ -13,7 +13,8 @@
     "check:shop": "node scripts/check-shop.mjs",
     "check:build-control": "node scripts/check-build-control.mjs",
     "check:xmas-tree": "node scripts/check-xmas-tree.mjs",
-    "build:xmas-fonts": "node scripts/build-xmas-fonts.mjs"
+    "build:xmas-fonts": "node scripts/build-xmas-fonts.mjs",
+    "build:rubik-guide": "node scripts/build-rubik-guide.mjs"
   },
   "dependencies": {
     "@contentful/rich-text-react-renderer": "^16.0.0",
