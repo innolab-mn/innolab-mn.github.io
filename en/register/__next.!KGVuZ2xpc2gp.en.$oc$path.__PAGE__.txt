@@ -4,7 +4,7 @@
 6:I[37457,["$4"],"default"]
 d:"/_next/static/chunks/0tgiy086fblqq.js"
 e:"/_next/static/chunks/293zqf4v_p6f0.js"
-f:"/_next/static/chunks/0gfajsbjb8t6s.js"
+f:"/_next/static/chunks/3b8dkdfns1dfl.js"
 10:"/_next/static/chunks/03r1jg0sofjhf.js"
 11:"/_next/static/chunks/2hg-7zo9yul48.js"
 12:"/_next/static/chunks/2ps5_-m9u6iwt.js"
@@ -24,7 +24,7 @@ c:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$",
 a:[["children",{"s":{"n":"path","t":"oc","k":"register","s":[]},"h":65632,"d":{"r":["$","$3","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@b","v":"$8","s":"$9"},"c":"$Qc"}]]
 2:[["children",{"s":"en","h":131136,"d":{"r":["$","$3","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
 1:[["children",{"s":"(english)","h":131124,"c":"$Q2"}]]
-0:{"t":{"t":{"s":"","h":131160,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L19",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1b",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$15",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Create account — InnoLab"}],["$","meta","1",{"name":"description","content":"Create your InnoLab member account."}],["$","meta","2",{"name":"robots","content":"noindex, follow"}],["$","link","3",{"rel":"canonical","href":"/en/register"}],["$","link","4",{"rel":"alternate","hrefLang":"mn","href":"/register"}],["$","link","5",{"rel":"alternate","hrefLang":"en","href":"/en/register"}],["$","link","6",{"rel":"icon","href":"/favicon.ico?favicon.2csjvqzpc5bzr.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L1c","7",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"a":"$@1e","u":"$@1f","b":"I6rdb48twGyrcc_ChcWos"}
+0:{"t":{"t":{"s":"","h":131160,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L19",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1b",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$15",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Create account — InnoLab"}],["$","meta","1",{"name":"description","content":"Create your InnoLab member account."}],["$","meta","2",{"name":"robots","content":"noindex, follow"}],["$","link","3",{"rel":"canonical","href":"/en/register"}],["$","link","4",{"rel":"alternate","hrefLang":"mn","href":"/register"}],["$","link","5",{"rel":"alternate","hrefLang":"en","href":"/en/register"}],["$","link","6",{"rel":"icon","href":"/favicon.ico?favicon.2csjvqzpc5bzr.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L1c","7",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"a":"$@1e","u":"$@1f","b":"5bX8GGJaOU9HVuAUiRVme"}
 16:null
 1f:true
 9:300
