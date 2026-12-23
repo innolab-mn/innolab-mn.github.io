@@ -42,6 +42,20 @@ Run `npm run dev:fast_read` and open
 http://127.0.0.1:4173/. Static exports include it at `/fast_read/`.
 See [fast_read documentation](public/fast_read/README.md) for adding words and models.
 
+## Blender 101
+
+`/blender_101` holds the Mongolian beginner Blender lessons for signed-in members.
+The route group `app/(blender)/` has its own layout and styles, without the main
+site navigation. Lesson text lives in `app/(blender)/blender_101/lessons/`; add a
+new lesson file to `lessons/index.ts` to show it as a tab. Order sections from easy and
+often used to hard. Give a rarely used section `extra` (when it is needed) and put
+rarely used settings in a `more` block: both stay collapsed until opened. Images are in
+`public/assets/blender_101/`. Lesson code loads only after sign-in, but the site is a
+static export, so treat the content as members-first rather than secret.
+With `npm run dev` and no Supabase values, the lessons open without signing in.
+Text and images are adapted from the Blender Manual (CC BY-SA 4.0); keep the
+attribution at the end of each lesson.
+
 ## Supabase membership
 
 `/login`, `/register`, and `/members` (and their `/en` equivalents) integrate with
