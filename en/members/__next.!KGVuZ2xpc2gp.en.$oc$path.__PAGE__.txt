@@ -6,7 +6,7 @@ d:"/_next/static/chunks/0tgiy086fblqq.js"
 e:"/_next/static/chunks/293zqf4v_p6f0.js"
 f:"/_next/static/chunks/3b8dkdfns1dfl.js"
 10:"/_next/static/chunks/03r1jg0sofjhf.js"
-11:"/_next/static/chunks/2hg-7zo9yul48.js"
+11:"/_next/static/chunks/049q9g5035rd1.js"
 12:"/_next/static/chunks/2ps5_-m9u6iwt.js"
 13:I[71230,["$d","$e","$f","$10","$11","$12"],"default"]
 14:I[97367,["$4"],"OutletBoundary"]
@@ -20,11 +20,11 @@ f:"/_next/static/chunks/3b8dkdfns1dfl.js"
 8:X
 8:C
 9:X
-c:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","$L13",null,{"locale":"en"}],[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0cjijj9fs4otp.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/03r1jg0sofjhf.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/2hg-7zo9yul48.js","async":true}],["$","script","script-2",{"src":"/_next/static/chunks/2ps5_-m9u6iwt.js","async":true}]],["$","$L14",null,{"children":["$","$15",null,{"name":"Next.MetadataOutlet","children":"$@16"}]}]]}],"p":"$@17","v":null,"s":"$9"}}]]
+c:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","$L13",null,{"locale":"en"}],[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0cjijj9fs4otp.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/03r1jg0sofjhf.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/049q9g5035rd1.js","async":true}],["$","script","script-2",{"src":"/_next/static/chunks/2ps5_-m9u6iwt.js","async":true}]],["$","$L14",null,{"children":["$","$15",null,{"name":"Next.MetadataOutlet","children":"$@16"}]}]]}],"p":"$@17","v":null,"s":"$9"}}]]
 a:[["children",{"s":{"n":"path","t":"oc","k":"members","s":[]},"h":65632,"d":{"r":["$","$3","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@b","v":"$8","s":"$9"},"c":"$Qc"}]]
 2:[["children",{"s":"en","h":131136,"d":{"r":["$","$3","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
 1:[["children",{"s":"(english)","h":131124,"c":"$Q2"}]]
-0:{"t":{"t":{"s":"","h":131160,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L19",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1b",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$15",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Member area — InnoLab"}],["$","meta","1",{"name":"description","content":"Your InnoLab member area for courses, projects, and club activities."}],["$","meta","2",{"name":"robots","content":"noindex, follow"}],["$","link","3",{"rel":"canonical","href":"/en/members"}],["$","link","4",{"rel":"alternate","hrefLang":"mn","href":"/members"}],["$","link","5",{"rel":"alternate","hrefLang":"en","href":"/en/members"}],["$","link","6",{"rel":"icon","href":"/favicon.ico?favicon.2csjvqzpc5bzr.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L1c","7",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"a":"$@1e","u":"$@1f","b":"5bX8GGJaOU9HVuAUiRVme"}
+0:{"t":{"t":{"s":"","h":131160,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L19",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1b",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$15",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Member area — InnoLab"}],["$","meta","1",{"name":"description","content":"Your InnoLab member area for courses, projects, and club activities."}],["$","meta","2",{"name":"robots","content":"noindex, follow"}],["$","link","3",{"rel":"canonical","href":"/en/members"}],["$","link","4",{"rel":"alternate","hrefLang":"mn","href":"/members"}],["$","link","5",{"rel":"alternate","hrefLang":"en","href":"/en/members"}],["$","link","6",{"rel":"icon","href":"/favicon.ico?favicon.2csjvqzpc5bzr.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L1c","7",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1d","v":null,"s":"$9"}},"a":"$@1e","u":"$@1f","b":"TDReMItLl-LPFLJe2Jmfq"}
 16:null
 1f:true
 9:300

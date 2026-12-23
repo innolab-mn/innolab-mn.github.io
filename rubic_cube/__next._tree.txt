@@ -1,8 +1,8 @@
 :HL["/_next/static/chunks/0pciq8kzsfi8m.css","style"]
-:HL["/_next/static/chunks/11fmgo4mkbtnk.css","style"]
+:HL["/_next/static/chunks/24z_6gnifmgmh.css","style"]
 :HL["/_next/static/media/449ca871b3feda0d-s.p.40cuxcnm0oaf2.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/_next/static/media/5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":"rubic_cube","h":96,"c":"$Q3"}]]
 1:[["children",{"s":"(rubik)","h":112,"c":"$Q2"}]]
-0:{"b":"5bX8GGJaOU9HVuAUiRVme","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"TDReMItLl-LPFLJe2Jmfq","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
