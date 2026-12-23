@@ -119,7 +119,9 @@ export default function AuthScreen({
         else setSuccess(true);
       } else {
         await loginWithUsername(values.username, values.password, captchaToken || undefined);
-        window.location.assign(localeHref("/members", locale));
+        // Only known internal pages may be opened after login.
+        const next = new URLSearchParams(window.location.search).get("next");
+        window.location.assign(next === "/blender_101" ? next : localeHref("/members", locale));
       }
     } catch (error) {
       const code = error instanceof Error ? error.message : "unavailable";
