@@ -1,7 +1,7 @@
 # Builds project_files/family_name_xmas_tree.blend and exports public/creative/family_name_xmas_tree.glb.
 # Usage: blender --background --factory-startup --python scripts/make-xmas-tree.py -- <path to a bold .ttf>
 # The GLB holds the reusable parts, each at the origin in glTF Y-up:
-#   Star     faceted 5-point star, outer radius 1, 0.5 deep (z -0.25..0.25)
+#   Star     5-point star, outer radius 1, 0.5 deep (z -0.25..0.25): faceted front, flat back
 #   Stand_plate / Stand_step / Stand_round / Stand_gift / Stand_log   bases 1 wide x 1 deep, bottom at y=0
 #   Ornament bauble with a cap, 1 across
 # The web page builds the name lines live and scales these parts around them.
@@ -36,20 +36,21 @@ def mesh_object(name, bm, collection):
     return o
 
 
-# Star: faceted like a cut gem. Ten rim points at z=+-0.09, a raised apex on each face at z=+-0.25.
+# Star: faceted front like a cut gem, flat back so it prints lying on its back.
+# Back at z=-0.25, front rim at z=0.05, front apex at z=0.25 (0.5 deep in total).
 bm = bmesh.new()
 rim_front, rim_back = [], []
 for i in range(10):
     r = 1.0 if i % 2 == 0 else 0.42
     a = math.pi / 2 + i * math.pi / 5
     x, y = r * math.cos(a), r * math.sin(a)
-    rim_front.append(bm.verts.new((x, y, 0.09)))
-    rim_back.append(bm.verts.new((x, y, -0.09)))
-apex_front = bm.verts.new((0, 0, 0.25)); apex_back = bm.verts.new((0, 0, -0.25))
+    rim_front.append(bm.verts.new((x, y, 0.05)))
+    rim_back.append(bm.verts.new((x, y, -0.25)))
+apex_front = bm.verts.new((0, 0, 0.25)); back_centre = bm.verts.new((0, 0, -0.25))
 for i in range(10):
     j = (i + 1) % 10
     bm.faces.new((rim_front[i], rim_front[j], apex_front))
-    bm.faces.new((rim_back[j], rim_back[i], apex_back))
+    bm.faces.new((rim_back[j], rim_back[i], back_centre))  # flat back, fanned from the centre
     bm.faces.new((rim_front[j], rim_front[i], rim_back[i], rim_back[j]))
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 star = mesh_object("Star", bm, coll)

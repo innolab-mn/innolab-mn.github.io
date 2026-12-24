@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.2",
   "date": "2026-12",
   "site": "innolab.mn",
   "phone": "86001161",
@@ -7,29 +7,29 @@
     {
       "level": "beginner",
       "title": "Анхан шат",
-      "sub": "Давхарга давхаргаар эвлүүлэх 7 алхам",
-      "for": "Шоог анх удаа эвлүүлж байгаа хүнд",
-      "file": "/downloads/rubik/innolab-rubik-beginner-v1.0.pdf",
-      "pages": 4,
-      "kb": 399
+      "sub": "Шоог 7 алхмаар эвлүүлэх — огт мэдэхгүй хүнд",
+      "for": "Цээжлэх зүйл ердөө 5 богино алгоритм. Өдөрт 10–15 минут дасгал хийвэл 1–2 долоо хоногт эвлүүлдэг болно.",
+      "file": "/downloads/rubik/innolab-rubik-beginner-v1.2.pdf",
+      "pages": 6,
+      "kb": 934
     },
     {
       "level": "intermediate",
       "title": "Дунд шат",
       "sub": "CFOP арга: F2L 41 тохиолдол, 4 харцын сүүлийн давхарга",
-      "for": "1–2 минутад эвлүүлдэг болсон хүнд",
-      "file": "/downloads/rubik/innolab-rubik-intermediate-v1.0.pdf",
-      "pages": 4,
-      "kb": 537
+      "for": "7 алхмаар 2 минутаас доош эвлүүлдэг болсон хүнд. Зорилго — 1 минутаас доош.",
+      "file": "/downloads/rubik/innolab-rubik-intermediate-v1.2.pdf",
+      "pages": 3,
+      "kb": 604
     },
     {
       "level": "advanced",
       "title": "Ахисан шат",
       "sub": "Бүтэн OLL 57, PLL 21, F2L баруун ба зүүн үүр 82",
-      "for": "1 минутаас хурдан эвлүүлэхийг зорьж буй хүнд",
-      "file": "/downloads/rubik/innolab-rubik-advanced-v1.0.pdf",
+      "for": "1 минутаас хурдан эвлүүлэхийг зорьж буй хүнд. Цээжилсэн алгоритмаа тэмдэглэж яваарай.",
+      "file": "/downloads/rubik/innolab-rubik-advanced-v1.2.pdf",
       "pages": 5,
-      "kb": 833
+      "kb": 1035
     }
   ]
 }

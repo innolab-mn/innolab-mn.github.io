@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Locale } from '@/lib/i18n';
 import { getSupabase } from '@/lib/supabase';
 import { money } from '@/lib/shop';
-import { dateLabel, deliveryOptions, depthValue, treeFonts, treeLines, sizeCm, treeStands, type TreeDesign, type TreeStand } from '@/lib/xmas-tree';
+import { dateLabel, deliveryOptions, depthValue, treeFonts, treeLines, sizeCm, treeStands, defaultNameColor, type TreeDesign, type TreeStand } from '@/lib/xmas-tree';
 import type { TreeScene } from './xmas-tree-scene';
 import { ConfirmDialog, CopyValue, Notice, type Confirmation } from './feedback';
 
@@ -27,13 +27,14 @@ const nextStatuses: Record<string, string[]> = {
 /** Fills fields that older orders did not store, so every order renders. */
 function fullDesign(d: TreeOrder['design']): TreeDesign {
   const raw = d as Record<string, unknown>;
-  // Early orders stored stand as true/false and had no per-name turns.
+  // Early orders stored stand as true/false and one or two shared name colours instead of one per name.
   const stand: TreeStand = typeof raw.stand === 'string' && treeStands.some(s => s.id === raw.stand) ? raw.stand as TreeStand : raw.stand === false ? 'none' : 'step';
+  const shared = [raw.nameColor, raw.nameColors === 'alternate' ? raw.altColor : raw.nameColor].filter((c): c is string => typeof c === 'string');
+  const colors = Array.isArray(d.colors) ? d.colors : d.names.map((_, i) => shared[i % 2] || defaultNameColor(i));
   return {
-    shape: 'tree', font: 'rubik', topper: 'star', bottomText: '', uppercase: true,
-    letterSpacing: -0.13, lineSpacing: -0.12, nameColor: '#c62828', nameColors: 'alternate', altColor: '#1f7a3a',
-    starColor: '#f4c20d', textColor: '#c62828', standColor: '#6b4226',
-    ...d, turns: Array.isArray(d.turns) ? d.turns : d.names.map(() => 0), stand, depth: depthValue(d.depth),
+    shape: 'tree', font: 'rubik', topper: 'star', bottomText: '', uppercase: true, letterSpacing: -0.13, hole: true,
+    starColor: '#f4c20d', textColor: '#f2f0ea', standColor: '#1f7a3a',
+    ...d, colors, stand, depth: depthValue(d.depth),
   } as TreeDesign;
 }
 
@@ -111,11 +112,11 @@ export default function AdminXmasTrees({ locale }: { locale: Locale }) {
           <header><div><p className="eyebrow">{new Date(order.created_at).toLocaleString(en ? 'en-US' : 'mn-MN')}</p>
             <h2>{order.last_name} {order.first_name}</h2><CopyValue value={order.id} label={t('Захиалгын дугаар', 'Order reference')} locale={locale} /></div>
             <span className={`order-status status-${order.status}`}>{statusLabel(order.status, en)}</span></header>
-          <p className="xt-admin-names">{treeLines(d).map(l => l.turn ? `${l.text} (${l.turn}°)` : l.text).join(' · ')}{d.bottomText ? ` · ${d.bottomText}` : ''}</p>
+          <p className="xt-admin-names">{treeLines(d).map((l, i) => <span key={i}><i className="xt-admin-dot" style={{ background: l.color }} />{l.text} </span>)}{d.bottomText ? ` · ${d.bottomText}` : ''}</p>
           <dl className="facts">
             <div><dt>{t('Өндөр', 'Height')}</dt><dd>{sizeCm(order.size)} {t('см', 'cm')} · {order.material.toUpperCase()} × {order.quantity}</dd></div>
-            <div><dt>{t('Загвар', 'Design')}</dt><dd>{treeFonts.find(f => f.id === d.font)?.label || d.font} · {t('зузаан', 'depth')} {Math.round(d.depth * 100)} · {t('суурь', 'base')} {treeStands.find(s => s.id === d.stand)?.[en ? 'en' : 'mn']} · {order.volume_cm3 ? `${order.volume_cm3} см³ · ` : ''}{t('үсгийн зай', 'letters')} {Math.round(d.letterSpacing * 100)} · {t('мөрийн зай', 'lines')} {Math.round(d.lineSpacing * 100)}</dd></div>
-            <div><dt>{t('Өнгө', 'Colours')}</dt><dd className="xt-admin-colors">{[d.nameColor, ...(d.nameColors === 'alternate' ? [d.altColor] : []), d.textColor, d.starColor, ...(d.stand !== 'none' ? [d.standColor] : [])].map((c, i) => <span key={i} style={{ background: c }} title={c} />)}</dd></div>
+            <div><dt>{t('Загвар', 'Design')}</dt><dd>{treeFonts.find(f => f.id === d.font)?.label || d.font} · {t('зузаан', 'depth')} {Math.round(d.depth * 100)} · {t('суурь', 'base')} {treeStands.find(s => s.id === d.stand)?.[en ? 'en' : 'mn']} · {order.volume_cm3 ? `${order.volume_cm3} см³ · ` : ''}{t('үсгийн зай', 'letters')} {Math.round(d.letterSpacing * 100)} · {d.hole !== false ? t('утасны нүхтэй', 'string hole') : t('нүхгүй', 'no hole')}</dd></div>
+            <div><dt>{t('Од · доод бичиг · суурь', 'Star · bottom · base')}</dt><dd className="xt-admin-colors">{[d.starColor, d.textColor, ...(d.stand !== 'none' ? [d.standColor] : [])].map((c, i) => <span key={i} style={{ background: c }} title={c} />)}</dd></div>
             <div><dt>{t('Утас, имэйл', 'Phone, email')}</dt><dd><a href={'tel:' + order.phone}>{order.phone}</a> · {order.email}</dd></div>
             <div><dt>{t('Хүргэлт', 'Delivery')}</dt><dd>{delivery ? (en ? delivery.en : delivery.mn) : order.delivery}{order.district && ` · ${order.district}, ${order.address}`} · {dateLabel(String(order.delivery_date).slice(0, 10), en)}</dd></div>
             {order.note && <div><dt>{t('Нэмэлт хүсэлт', 'Notes')}</dt><dd className="shop-break">{order.note}</dd></div>}

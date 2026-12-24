@@ -24,7 +24,7 @@ export const treeFonts = [
 ] as const;
 export type TreeFont = typeof treeFonts[number]['id'];
 
-// Printed in PLA only. The price depends on the tree's height (plus the turn fee); id is the height in cm.
+// Printed in PLA only. The price depends on the tree's height; id is the height in cm.
 export const treeSizes = [
   { id: '10', cm: 10, price: 25000 },
   { id: '15', cm: 15, price: 35000 },
@@ -37,8 +37,6 @@ export type TreeSize = typeof treeSizes[number]['id'];
 /** Height of a size id, including the S/M/L sizes of the first orders. */
 export const sizeCm = (id: string) => treeSizes.find(s => s.id === id)?.cm ?? ({ S: 20, M: 30, L: 45 } as Record<string, number>)[id] ?? 30;
 export const treeMaterial = { id: 'pla', mn: 'PLA', en: 'PLA' } as const;
-/** Extra charge when any name is turned: it prints with supports and takes longer. */
-export const turnFee = 8000;
 
 export const treeStands = [
   { id: 'none', mn: 'Байхгүй', en: 'None' },
@@ -52,11 +50,8 @@ export type TreeStand = typeof treeStands[number]['id'];
 
 // Letter thickness toward the viewer, as a share of the letter height.
 export const depthRange = { min: 0.2, max: 1.2, step: 0.01 };
-// How far a single name may be turned around the vertical axis, in degrees.
-export const turnRange = { min: -20, max: 20, step: 5 };
-export const letterSpacingRange = { min: -0.3, max: 0.05, step: 0.01 };
-// Lines must overlap a little so nothing floats; the check below still verifies every part touches.
-export const lineSpacingRange = { min: -0.3, max: 0, step: 0.01 };
+// Letters stand on a thin strip that joins them, so they may touch or keep a small gap.
+export const letterSpacingRange = { min: -0.3, max: 0.15, step: 0.01 };
 /** Older orders stored depth as a preset name. */
 export function depthValue(depth: unknown) {
   if (typeof depth === 'number' && Number.isFinite(depth)) return Math.min(depthRange.max, Math.max(depthRange.min, depth));
@@ -76,49 +71,47 @@ export const deliveryDays = 3;
 export const aimags = ['Архангай', 'Баян-Өлгий', 'Баянхонгор', 'Булган', 'Говь-Алтай', 'Говьсүмбэр', 'Дархан-Уул', 'Дорноговь', 'Дорнод', 'Дундговь', 'Завхан', 'Орхон', 'Өвөрхангай', 'Өмнөговь', 'Сүхбаатар', 'Сэлэнгэ', 'Төв', 'Увс', 'Ховд', 'Хөвсгөл', 'Хэнтий'];
 export const ubDistricts = ['Багануур', 'Багахангай', 'Баянгол', 'Баянзүрх', 'Налайх', 'Сонгинохайрхан', 'Сүхбаатар', 'Хан-Уул', 'Чингэлтэй'];
 
-// Colours the workshop prints in. Names, bottom text and star use textPalette; the stand uses standPalette.
+// Filament colours the workshop prints in, for every part (names, star, bottom text, stand).
 // Keep in sync with supabase/functions/xmas-tree-order/index.ts.
-export const textPalette = [
+export const palette = [
+  { mn: 'Цагаан', en: 'White', hex: '#f2f0ea' },
+  { mn: 'Улаан', en: 'Red', hex: '#c62828' },
   { mn: 'Ногоон', en: 'Green', hex: '#1f7a3a' },
   { mn: 'Шар', en: 'Yellow', hex: '#f4c20d' },
-  { mn: 'Улаан', en: 'Red', hex: '#c62828' },
+  { mn: 'Хар', en: 'Black', hex: '#1d1d1f' },
 ];
-export const standPalette = [
-  { mn: 'Бор', en: 'Brown', hex: '#6b4226' },
-  { mn: 'Мөнгөлөг', en: 'Silver', hex: '#c0c6cc' },
-  { mn: 'Ногоон', en: 'Green', hex: '#1f7a3a' },
-  { mn: 'Улаан', en: 'Red', hex: '#c62828' },
-  { mn: 'Шар', en: 'Yellow', hex: '#f4c20d' },
-];
+export const paletteHex = palette.map(c => c.hex);
+/** Default colour of name i: red and green in turn, like the reference tree. */
+export const defaultNameColor = (i: number) => (i % 2 ? '#1f7a3a' : '#c62828');
 
+/**
+ * Each name is its own printed piece: the letters stand on a thin strip that joins them, with a string hole
+ * through the middle from top to bottom. Pieces are stacked on the string, so there is no line spacing
+ * and no turning. Every piece prints lying on its back.
+ */
 export type TreeDesign = {
-  names: string[]; turns: number[]; // turns[i]: degrees name i is turned around the vertical axis
+  names: string[]; colors: string[]; // colors[i]: colour of name i
   shape: 'tree' | 'even'; font: TreeFont; depth: number;
   topper: 'star' | 'none'; bottomText: string; uppercase: boolean;
-  letterSpacing: number; lineSpacing: number; // em; negative overlaps so the print is one piece
-  nameColor: string; nameColors: 'single' | 'alternate'; altColor: string;
+  letterSpacing: number; // em
+  hole: boolean; // string hole through every piece, so the pieces stack on a string
   starColor: string; textColor: string; standColor: string; stand: TreeStand;
 };
-export type TreeLine = { text: string; turn: number };
+export type TreeLine = { text: string; color: string };
 
 export const maxNames = 12, maxNameLength = 20, maxBottomText = 24;
 
 export function cleanName(value: string) { return value.replace(/\s+/g, ' ').trim(); }
 export function caseText(value: string, uppercase: boolean) { return uppercase ? value.toLocaleUpperCase('mn') : value; }
-/** The lines shown on the tree, in order from the star down, with each line's turn. */
-export function treeLines(design: Pick<TreeDesign, 'names' | 'turns' | 'uppercase'>): TreeLine[] {
+/** The pieces shown on the tree, in order from the star down, each with its colour. */
+export function treeLines(design: Pick<TreeDesign, 'names' | 'colors' | 'uppercase'>): TreeLine[] {
   return design.names
-    .map((name, i) => ({ text: caseText(cleanName(name), design.uppercase), turn: clampTurn(design.turns?.[i]) }))
+    .map((name, i) => ({ text: caseText(cleanName(name), design.uppercase), color: design.colors?.[i] && paletteHex.includes(design.colors[i]) ? design.colors[i] : defaultNameColor(i) }))
     .filter(line => line.text);
 }
-export function clampTurn(value: unknown) {
-  const n = typeof value === 'number' && Number.isFinite(value) ? value : 0;
-  return Math.max(turnRange.min, Math.min(turnRange.max, Math.round(n)));
-}
-export const hasTurns = (design: Pick<TreeDesign, 'names' | 'turns' | 'uppercase'>) => treeLines(design).some(l => l.turn !== 0);
 
-export function unitPrice(size: TreeSize, turned: boolean) {
-  return (treeSizes.find(s => s.id === size)?.price || 0) + (turned ? turnFee : 0);
+export function unitPrice(size: TreeSize) {
+  return treeSizes.find(s => s.id === size)?.price || 0;
 }
 export function orderTotal(unit: number, quantity: number, delivery: DeliveryMethod) {
   return unit * quantity + (deliveryOptions.find(d => d.id === delivery)?.fee || 0);

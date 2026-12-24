@@ -6,9 +6,9 @@ import { getPaymentDetails } from '@/lib/payment-settings';
 import { turnstileSiteKey } from '@/lib/turnstile';
 import { money, type Bank } from '@/lib/shop';
 import {
-  cleanName, dateLabel, deliveryDays, deliveryOptions, depthRange, hasTurns, letterSpacingRange, lineSpacingRange,
-  maxBottomText, maxNameLength, maxNames, orderTotal, standPalette, submitTreeOrder, textPalette, treeFonts, treeLines,
-  treeSizes, treeStands, turnFee, turnRange, ubDatePlus, ubDistricts, aimags, unitPrice,
+  cleanName, dateLabel, defaultNameColor, deliveryDays, deliveryOptions, depthRange, letterSpacingRange,
+  maxBottomText, maxNameLength, maxNames, orderTotal, palette, submitTreeOrder, treeFonts, treeLines,
+  treeSizes, treeStands, ubDatePlus, ubDistricts, aimags, unitPrice,
   type DeliveryMethod, type TreeDesign, type TreeSize, type TreeStand,
 } from '@/lib/xmas-tree';
 import type { TreeMetrics, TreeScene } from './xmas-tree-scene';
@@ -31,7 +31,7 @@ const paths: Record<string, string> = {
   info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01', star: 'M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.8-6-3.4-6 3.4 1.3-6.8-5-4.7 6.8-.8z',
   hspace: 'M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18', vspace: 'M7 8l5-5 5 5M7 16l5 5 5-5M12 3v18', depth: 'M12 2l9 5v10l-9 5-9-5V7zM12 22V12M21 7l-9 5-9-5',
   wand: 'M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M3 21l9-9M12.2 6.2 11 5', calendar: 'M3 5h18v16H3zM16 3v4M8 3v4M3 10h18',
-  tree: 'M12 3 4 20h16z', even: 'M4 5h16v14H4z', user: 'M20 21a8 8 0 0 0-16 0M12 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10',
+  hole: 'M12 2v20M8 8a4 4 0 1 0 8 0 4 4 0 0 0-8 0', tree: 'M12 3 4 20h16z', even: 'M4 5h16v14H4z', user: 'M20 21a8 8 0 0 0-16 0M12 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10',
   phone: 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z',
   mail: 'M3 5h18v14H3zM3 6l9 7 9-7', bus: 'M5 17V6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11zM5 11h14M8 20v-3M16 20v-3M8 14h.01M16 14h.01', note: 'M4 4h16v12H8l-4 4z', home: 'M3 11l9-8 9 8M5 10v10h14V10',
 };
@@ -51,18 +51,16 @@ const standPictures: Record<TreeStand, ReactNode> = {
 const today = ubDatePlus(0);
 const nextYear = String(Number(today.slice(0, 4)) + (Number(today.slice(5, 7)) >= 10 ? 1 : 0));
 const initialDesign: TreeDesign = {
-  names: ['Ээж', 'Аав', 'Болор', 'Мөнхзул', 'Тэмүүлэн'], turns: [0, 0, 0, 0, 0],
-  shape: 'tree', font: 'rubik', depth: 0.5, topper: 'star', bottomText: nextYear, uppercase: true,
-  letterSpacing: -0.13, lineSpacing: -0.12,
-  nameColor: '#c62828', nameColors: 'alternate', altColor: '#1f7a3a', starColor: '#f4c20d', textColor: '#c62828',
-  standColor: '#6b4226', stand: 'plate',
+  names: ['Ээж', 'Аав', 'Болор', 'Мөнхзул', 'Тэмүүлэн'], colors: [0, 1, 2, 3, 4].map(defaultNameColor),
+  shape: 'tree', font: 'rubik', depth: 0.5, topper: 'star', bottomText: nextYear, uppercase: true, letterSpacing: -0.13, hole: true,
+  starColor: '#f4c20d', textColor: '#f2f0ea', standColor: '#1f7a3a', stand: 'plate',
 };
 type Tab = 'names' | 'font' | 'color' | 'shape' | 'stand' | 'order';
 type Receipt = { id: string; total: number; deliveryDate: string; reference: string; delivery: DeliveryMethod };
 const MIN_LINE_MM = 9;
 const sizeCmLabel = (id: string) => `${treeSizes.find(s => s.id === id)?.cm ?? id}см`;
 
-function Swatches({ label, icon, value, onChange, options = textPalette, disabled }: { label: string; icon: ReactNode; value: string; onChange: (hex: string) => void; options?: { mn: string; hex: string }[]; disabled: boolean }) {
+function Swatches({ label, icon, value, onChange, options = palette, disabled }: { label: string; icon: ReactNode; value: string; onChange: (hex: string) => void; options?: { mn: string; hex: string }[]; disabled: boolean }) {
   return <div className="xt-swatch-row" role="radiogroup" aria-label={label}>
     <span className="xt-swatch-icon" title={label}>{icon}</span>
     {options.map(c => <button key={c.hex} type="button" role="radio" aria-checked={value === c.hex} aria-label={`${label}: ${c.mn}`} title={c.mn}
@@ -122,11 +120,10 @@ export default function XmasTreeOrder({ locale }: { locale: Locale }) {
   useEffect(() => { if (receipt) { window.scrollTo(0, 0); document.getElementById('xt-success')?.focus(); } }, [receipt]);
 
   const lines = useMemo(() => treeLines(design), [design]);
-  const turned = hasTurns(design);
   const heightMm = (treeSizes.find(s => s.id === size)?.cm || 30) * 10;
   const mm = metrics ? heightMm / metrics.height : 0;
   const volumeCm3 = metrics ? Math.round(metrics.volume * mm ** 3 / 1000) : 0;
-  const unit = unitPrice(size, turned);
+  const unit = unitPrice(size);
   const total = orderTotal(unit, quantity, delivery);
   const deliveryDate = ubDatePlus(deliveryDays);
   const floating = metrics?.floating || [];
@@ -136,31 +133,34 @@ export default function XmasTreeOrder({ locale }: { locale: Locale }) {
 
   function change() { dirty.current = true; request.current = null; setError(''); }
   function edit(patch: Partial<TreeDesign>) { change(); setDesign(d => ({ ...d, ...patch })); }
-  function editNames(fn: (names: string[], turns: number[]) => void) {
-    change(); setDesign(d => { const names = [...d.names], turns = d.names.map((_, i) => d.turns[i] || 0); fn(names, turns); return { ...d, names, turns }; });
+  /** Edits the names and their colours together, so a colour stays with its name when names move. */
+  function editNames(fn: (names: string[], colors: string[]) => void) {
+    change(); setDesign(d => { const names = [...d.names], colors = d.names.map((_, i) => d.colors[i] || defaultNameColor(i)); fn(names, colors); return { ...d, names, colors }; });
   }
   function addName() {
     if (design.names.length >= maxNames) return;
-    editNames((names, turns) => { names.push(''); turns.push(0); });
+    editNames((names, colors) => { names.push(''); colors.push(defaultNameColor(names.length - 1)); });
     setTimeout(() => nameRefs.current[design.names.length]?.focus(), 0);
   }
-  const move = (i: number, by: number) => editNames((names, turns) => { const j = i + by; if (j < 0 || j >= names.length) return; [names[i], names[j]] = [names[j], names[i]]; [turns[i], turns[j]] = [turns[j], turns[i]]; });
-  const turn = (i: number, by: number) => editNames((_, turns) => { turns[i] = Math.max(turnRange.min, Math.min(turnRange.max, (turns[i] || 0) + by)); });
-  const sortByLength = () => editNames((names, turns) => {
+  const move = (i: number, by: number) => editNames((names, colors) => { const j = i + by; if (j < 0 || j >= names.length) return; [names[i], names[j]] = [names[j], names[i]]; [colors[i], colors[j]] = [colors[j], colors[i]]; });
+  const sortByLength = () => editNames((names, colors) => {
     const order = names.map((_, i) => i).sort((a, b) => cleanName(names[a]).length - cleanName(names[b]).length);
-    const n2 = order.map(i => names[i]), t2 = order.map(i => turns[i]); names.splice(0, names.length, ...n2); turns.splice(0, turns.length, ...t2);
+    const n2 = order.map(i => names[i]), c2 = order.map(i => colors[i]); names.splice(0, names.length, ...n2); colors.splice(0, colors.length, ...c2);
   });
+  const [pickColor, setPickColor] = useState<number | null>(null);
 
-  /** Pulls letters and lines together (and straightens turned names) until nothing floats. */
+  /**
+   * Makes every piece hold together. Dots and marks that sit above a letter (Ё, Й) cannot reach the strip,
+   * so those letters become Е, И; letters that still stand apart are pulled closer together.
+   */
   async function autoFix() {
     const scene = sceneRef.current; if (!scene || fixing) return;
     setFixing(true); change();
-    let d = design, m = metrics;
-    for (let step = 0; step < 12 && m?.floating.length; step++) {
-      d = { ...d,
-        letterSpacing: Math.max(letterSpacingRange.min, Math.round((d.letterSpacing - 0.02) * 100) / 100),
-        lineSpacing: step % 2 ? Math.max(lineSpacingRange.min, Math.round((d.lineSpacing - 0.03) * 100) / 100) : d.lineSpacing,
-        turns: step % 2 ? d.turns.map(v => v > 0 ? Math.max(0, v - 5) : Math.min(0, v + 5)) : d.turns };
+    const plain = (v: string) => v.replace(/Ё/g, 'Е').replace(/ё/g, 'е').replace(/Й/g, 'И').replace(/й/g, 'и');
+    let d = { ...design, names: design.names.map(plain), bottomText: plain(design.bottomText) };
+    let m = await scene.update(d);
+    for (let step = 0; step < 10 && m?.floating.length; step++) {
+      d = { ...d, letterSpacing: Math.max(letterSpacingRange.min, Math.round((d.letterSpacing - 0.02) * 100) / 100) };
       m = await scene.update(d);
     }
     setDesign(d); if (m) setMetrics(m); setFixing(false);
@@ -179,10 +179,11 @@ export default function XmasTreeOrder({ locale }: { locale: Locale }) {
     setBusy(true); setError('');
     try {
       request.current ||= crypto.randomUUID();
-      const kept = design.names.map((n, i) => ({ n: cleanName(n), t: design.turns[i] || 0 })).filter(x => x.n);
+      const kept = design.names.map((n, i) => ({ n: cleanName(n), c: design.colors[i] || defaultNameColor(i) })).filter(x => x.n);
       const data = await submitTreeOrder({
         requestId: request.current,
-        design: { ...design, names: kept.map(x => x.n), turns: kept.map(x => x.t), bottomText: design.bottomText.trim() },
+        // turns stay in the payload as zeros: the database still checks one turn per name.
+        design: { ...design, names: kept.map(x => x.n), colors: kept.map(x => x.c), turns: kept.map(() => 0), bottomText: design.bottomText.trim() },
         size, material: 'pla', quantity, delivery, volume: volumeCm3,
         district: delivery !== 'pickup' ? district : '', address: delivery !== 'pickup' ? address.trim() : '',
         lastName: lastName.trim(), firstName: firstName.trim(), phone: phone.trim(), email: email.trim(), note: note.trim(),
@@ -252,26 +253,26 @@ export default function XmasTreeOrder({ locale }: { locale: Locale }) {
         <div className="xt-panel" role="tabpanel">
           {tab === 'names' && <>
             <ol className="xt-names">{design.names.map((name, i) => <li key={i}>
+              <button type="button" className="xt-dot" style={{ background: design.colors[i] || defaultNameColor(i) }} aria-expanded={pickColor === i}
+                aria-label={t(`${i + 1}-р нэрийн өнгө`, `Colour of name ${i + 1}`)} title={palette.find(c => c.hex === design.colors[i])?.mn} disabled={busy} onClick={() => setPickColor(pickColor === i ? null : i)} />
               <input ref={el => { nameRefs.current[i] = el; }} value={name} maxLength={maxNameLength} placeholder={t('Нэр', 'Name')} aria-label={t(`${i + 1}-р нэр`, `Name ${i + 1}`)} disabled={busy}
                 onChange={e => editNames(names => { names[i] = e.target.value.slice(0, maxNameLength); })}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (i === design.names.length - 1) addName(); else nameRefs.current[i + 1]?.focus(); } }} />
-              <span className="xt-turn" role="group" aria-label={t('Эргүүлэх', 'Turn')}>
-                <button type="button" className="xt-ib" aria-label={t('Зүүн тийш эргүүлэх', 'Turn left')} disabled={busy || (design.turns[i] || 0) <= turnRange.min} onClick={() => turn(i, -turnRange.step)}><Icon name="ccw" size={16} /></button>
-                <output className={design.turns[i] ? 'is-on' : ''}>{design.turns[i] || 0}°</output>
-                <button type="button" className="xt-ib" aria-label={t('Баруун тийш эргүүлэх', 'Turn right')} disabled={busy || (design.turns[i] || 0) >= turnRange.max} onClick={() => turn(i, turnRange.step)}><Icon name="cw" size={16} /></button>
-              </span>
               <button type="button" className="xt-ib" aria-label={t('Дээш', 'Up')} disabled={busy || i === 0} onClick={() => move(i, -1)}><Icon name="up" size={16} /></button>
               <button type="button" className="xt-ib" aria-label={t('Доош', 'Down')} disabled={busy || i === design.names.length - 1} onClick={() => move(i, 1)}><Icon name="down" size={16} /></button>
-              <button type="button" className="xt-ib" aria-label={t('Устгах', 'Remove')} disabled={busy || design.names.length <= 1} onClick={() => editNames((names, turns) => { names.splice(i, 1); turns.splice(i, 1); })}><Icon name="x" size={16} /></button>
+              <button type="button" className="xt-ib" aria-label={t('Устгах', 'Remove')} disabled={busy || design.names.length <= 1} onClick={() => { setPickColor(null); editNames((names, colors) => { names.splice(i, 1); colors.splice(i, 1); }); }}><Icon name="x" size={16} /></button>
+              {pickColor === i && <div className="xt-dot-pick" role="radiogroup" aria-label={t('Өнгө', 'Colour')}>{palette.map(c =>
+                <button key={c.hex} type="button" role="radio" aria-checked={design.colors[i] === c.hex} aria-label={c.mn} title={c.mn} className={`xt-swatch ${design.colors[i] === c.hex ? 'is-on' : ''}`} style={{ background: c.hex }}
+                  onClick={() => { editNames((_, colors) => { colors[i] = c.hex; }); setPickColor(null); }} />)}</div>}
             </li>)}</ol>
             <div className="xt-row">
               <button type="button" className="xt-chip" disabled={busy || design.names.length >= maxNames} onClick={addName}><Icon name="plus" size={18} />{t('Нэр', 'Name')}</button>
               <button type="button" className="xt-chip" disabled={busy} onClick={sortByLength} title={t('Богино нэрийг дээр', 'Short names on top')}><Icon name="sort" size={18} />{t('Эрэмбэлэх', 'Sort')}</button>
+              <button type="button" className={`xt-chip ${design.hole ? 'is-on' : ''}`} aria-pressed={design.hole} disabled={busy} title={t('Утас гүйлгэх нүх', 'String hole')} onClick={() => edit({ hole: !design.hole })}><Icon name="hole" size={18} />{t('Нүх', 'Hole')}</button>
               <button type="button" className={`xt-chip ${design.topper === 'star' ? 'is-on' : ''}`} aria-pressed={design.topper === 'star'} disabled={busy} onClick={() => edit({ topper: design.topper === 'star' ? 'none' : 'star' })}><Icon name="star" size={18} />{t('Од', 'Star')}</button>
             </div>
             <label className="xt-inline-field"><Icon name="calendar" /><span className="sr-only">{t('Доод бичиг', 'Bottom text')}</span>
               <input value={design.bottomText} maxLength={maxBottomText} placeholder={nextYear} disabled={busy} onChange={e => edit({ bottomText: e.target.value })} /></label>
-            {turned && <p className="xt-hint"><Icon name="ccw" size={14} /> +{money(turnFee, locale)}</p>}
           </>}
 
           {tab === 'font' && <div className="xt-fonts" role="radiogroup" aria-label={t('Фонт', 'Font')}>{treeFonts.map(f =>
@@ -279,11 +280,10 @@ export default function XmasTreeOrder({ locale }: { locale: Locale }) {
               <img src={`/creative/fonts/${f.id}.svg`} alt="" loading="lazy" width={150} height={40} /><span>{f.label}</span></button>)}</div>}
 
           {tab === 'color' && <div className="xt-colors">
-            <Swatches label={t('Нэр 1', 'Names 1')} icon={<b>1</b>} value={design.nameColor} disabled={busy} onChange={hex => edit({ nameColor: hex })} />
-            <Swatches label={t('Нэр 2', 'Names 2')} icon={<b>2</b>} value={design.nameColors === 'alternate' ? design.altColor : design.nameColor} disabled={busy} onChange={hex => edit({ altColor: hex, nameColors: 'alternate' })} />
+            <Swatches label={t('Бүх нэр', 'All names')} icon={<Icon name="names" />} value={design.colors.every(c => c === design.colors[0]) ? design.colors[0] : ''} disabled={busy} onChange={hex => edit({ colors: design.names.map(() => hex) })} />
             {design.topper === 'star' && <Swatches label={t('Од', 'Star')} icon={<Icon name="star" />} value={design.starColor} disabled={busy} onChange={hex => edit({ starColor: hex })} />}
             {design.bottomText.trim() && <Swatches label={t('Доод бичиг', 'Bottom text')} icon={<Icon name="calendar" />} value={design.textColor} disabled={busy} onChange={hex => edit({ textColor: hex })} />}
-            {design.stand !== 'none' && <Swatches label={t('Суурь', 'Base')} icon={<Icon name="stand" />} options={standPalette} value={design.standColor} disabled={busy} onChange={hex => edit({ standColor: hex })} />}
+            {design.stand !== 'none' && <Swatches label={t('Суурь', 'Base')} icon={<Icon name="stand" />} value={design.standColor} disabled={busy} onChange={hex => edit({ standColor: hex })} />}
           </div>}
 
           {tab === 'shape' && <>
@@ -296,7 +296,6 @@ export default function XmasTreeOrder({ locale }: { locale: Locale }) {
               </div>
             </div>
             <Range icon="hspace" label={t('Үсэг хоорондын зай', 'Letter spacing')} {...letterSpacingRange} value={design.letterSpacing} show={String(Math.round(design.letterSpacing * 100))} disabled={busy} onChange={v => edit({ letterSpacing: v })} />
-            <Range icon="vspace" label={t('Мөр хоорондын зай', 'Line spacing')} {...lineSpacingRange} value={design.lineSpacing} show={String(Math.round(design.lineSpacing * 100))} disabled={busy} onChange={v => edit({ lineSpacing: v })} />
             <Range icon="depth" label={t('Үсгийн зузаан', 'Letter depth')} {...depthRange} value={design.depth} show={String(Math.round(design.depth * 100))} disabled={busy} onChange={v => edit({ depth: v })} />
           </>}
 
@@ -332,8 +331,7 @@ export default function XmasTreeOrder({ locale }: { locale: Locale }) {
               <label className="xt-inline-field xt-wide"><Icon name="note" /><span className="sr-only">{t('Нэмэлт', 'Notes')}</span><input maxLength={500} placeholder={t('Нэмэлт хүсэлт', 'Notes')} value={note} disabled={busy} onChange={e => { change(); setNote(e.target.value); }} /></label>
             </div>
             <dl className="xt-bill">
-              <div><dt>PLA · {sizeCmLabel(size)} · {volumeCm3} см³</dt><dd>{money(unit - (turned ? turnFee : 0), locale)}</dd></div>
-              {turned && <div><dt><Icon name="ccw" size={14} /> {t('Эргүүлсэн', 'Turned names')}</dt><dd>+{money(turnFee, locale)}</dd></div>}
+              <div><dt>PLA · {sizeCmLabel(size)} · {volumeCm3} см³</dt><dd>{money(unit, locale)}</dd></div>
               {quantity > 1 && <div><dt>× {quantity}</dt><dd>{money(unit * quantity, locale)}</dd></div>}
               <div><dt><Icon name={delivery === 'ub' ? 'truck' : delivery === 'rural' ? 'bus' : 'pin'} size={14} /> {dateLabel(deliveryDate, en)}</dt><dd>{fee ? money(fee, locale) : t('Үнэгүй', 'Free')}</dd></div>
             </dl>

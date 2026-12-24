@@ -9,6 +9,7 @@ import { FontLoader, type Font } from 'three/examples/jsm/loaders/FontLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
+import { Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg';
 import { caseText, depthValue, treeLines, type TreeDesign } from '@/lib/xmas-tree';
 
 const fontCache = new Map<string, Promise<Font>>();
@@ -73,8 +74,13 @@ export function createTreeScene(canvas: HTMLCanvasElement, onError: (error: unkn
   canvas.style.touchAction = "pan-y";
   const tree = new THREE.Group(); scene.add(tree);
 
-  const nameMaterial = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 });
-  const altMaterial = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 });
+  // One material per filament colour, shared by every name printed in it.
+  const nameMaterials = new Map<string, THREE.MeshStandardMaterial>();
+  const materialFor = (hex: string) => {
+    if (!nameMaterials.has(hex)) nameMaterials.set(hex, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.45, metalness: 0.1 }));
+    return nameMaterials.get(hex)!;
+  };
+  const csg = new Evaluator(); csg.attributes = ['position', 'normal']; csg.useGroups = false;
   const textMaterial = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.1 });
   const starMaterial = new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.35, emissive: 0xffc23a, emissiveIntensity: 0.12 });
   const standMaterial = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.05 });
@@ -113,10 +119,8 @@ export function createTreeScene(canvas: HTMLCanvasElement, onError: (error: unkn
   let built = '';
   let metrics: TreeMetrics | null = null;
   async function update(design: TreeDesign) {
-    nameMaterial.color.set(design.nameColor); altMaterial.color.set(design.nameColors === 'alternate' ? design.altColor : design.nameColor);
     textMaterial.color.set(design.textColor); starMaterial.color.set(design.starColor); standMaterial.color.set(design.standColor);
-    standMaterial.metalness = design.standColor.toLowerCase() === '#c0c6cc' ? 0.8 : 0.05;
-    const key = JSON.stringify([treeLines(design), design.shape, design.font, design.depth, design.topper, design.bottomText.trim(), design.stand, design.uppercase, design.letterSpacing, design.lineSpacing]);
+    const key = JSON.stringify([treeLines(design), design.shape, design.font, design.depth, design.topper, design.bottomText.trim(), design.stand, design.uppercase, design.letterSpacing, design.hole !== false]);
     if (key === built) return metrics;
     const mine = ++version;
     try {
@@ -156,15 +160,14 @@ export function createTreeScene(canvas: HTMLCanvasElement, onError: (error: unkn
     return { mesh, glyphs, cx, top, width: b.max.x - b.min.x, height: b.max.y - b.min.y };
   }
 
-  /** Front outline of a text line: glyph shapes, scaled, turned (foreshortened by cos) and moved like its mesh. */
-  function textOutline(item: ReturnType<typeof line>, scale: number, turn: number, y: number, depth: number, label: Outline['label']): Outline {
-    const squeeze = Math.cos(turn);
-    label.chars = item.glyphs.map(g => ({ ch: g.ch, from: (g.x - item.cx) * scale * squeeze, to: (g.x + g.width - item.cx) * scale * squeeze }));
+  /** Front outline of a piece's letters, scaled and moved like its mesh (no turning any more). */
+  function textOutline(item: ReturnType<typeof line>, scale: number, y: number, depth: number, label: Outline['label']): Outline {
+    label.chars = item.glyphs.map(g => ({ ch: g.ch, from: (g.x - item.cx) * scale, to: (g.x + g.width - item.cx) * scale }));
     return {
-      label, turn, depth: depth * 1.24,
+      label, turn: 0, depth: depth * 1.24,
       draw(ctx) {
         ctx.save();
-        ctx.translate(0, y); ctx.scale(scale * squeeze, scale); ctx.translate(-item.cx, -item.top);
+        ctx.translate(0, y); ctx.scale(scale, scale); ctx.translate(-item.cx, -item.top);
         ctx.lineWidth = 0.028; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round';
         for (const g of item.glyphs) for (const shape of g.shapes) {
           const { shape: outer, holes } = shape.extractPoints(6);
@@ -177,83 +180,112 @@ export function createTreeScene(canvas: HTMLCanvasElement, onError: (error: unkn
       },
     };
   }
-  function boxOutline(mesh: THREE.Object3D, label: Outline['label']): Outline {
-    const box = new THREE.Box3().setFromObject(mesh);
-    return { label, turn: 0, depth: box.max.z - box.min.z, draw(ctx) { ctx.fillRect(box.min.x, box.min.y, box.max.x - box.min.x, box.max.y - box.min.y); } };
+  const rectOutline = (x0: number, y0: number, x1: number, y1: number, depth: number, label: Outline['label']): Outline =>
+    ({ label, turn: 0, depth, draw(ctx) { ctx.fillRect(x0, y0, x1 - x0, y1 - y0); } });
+
+  /**
+   * One printed piece: the letters stand on a thin strip that joins them, and a string hole runs through the
+   * middle from top to bottom. Returns the mesh (top edge at y = 0) and its outlines for the floating check.
+   */
+  function piece(text: string, font: Font, depth: number, tracking: number, targetWidth: number, maxHeight: number, even: boolean, material: THREE.Material, label: Outline['label']) {
+    const item = line(text, font, depth, tracking, material);
+    const scale = even ? Math.min(1.3, targetWidth / item.width) : Math.min(targetWidth / item.width, maxHeight / Math.max(item.height, 0.5));
+    const textH = item.height * scale, textW = item.width * scale;
+    // The strip runs along the baseline (letters sink into it a little); descenders such as у, р hang below it.
+    const strip = Math.max(0.12, textH * 0.12), sink = strip * 0.4;
+    const baseline = -item.top * scale;
+    const stripTop = baseline + sink, stripBottom = stripTop - strip;
+    const height = Math.max(textH, -stripBottom);
+    // Letters (scaled into world size), then the strip under them, merged into one solid.
+    const letters = item.mesh.geometry.clone(); letters.scale(scale, scale, 1);
+    const stripGeo = new THREE.BoxGeometry(textW + strip, strip, depth).toNonIndexed();
+    stripGeo.translate(0, stripBottom + strip / 2, 0);
+    for (const g of [letters, stripGeo]) for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+    letters.clearGroups(); stripGeo.clearGroups();
+    const solid = mergeGeometries([letters, stripGeo])!;
+    letters.dispose(); stripGeo.dispose(); item.mesh.geometry.dispose();
+    const geometry = drillStringHole(solid, depth, -height - 0.1, 0.1);
+    geometries.push(geometry);
+    const mesh = new THREE.Mesh(geometry, material);
+    const outlines = (y: number) => [
+      textOutline(item, scale, y, depth, { ...label }),
+      rectOutline(-(textW + strip) / 2, y + stripBottom, (textW + strip) / 2, y + stripTop, depth, { ...label }),
+    ];
+    return { mesh, height, width: textW + strip, textHeight: textH, outlines };
+  }
+
+  /** Cuts the vertical string hole through the middle of a piece (x = 0, z = 0). */
+  let withHole = true; // set per build from design.hole
+  function drillStringHole(geometry: THREE.BufferGeometry, depth: number, bottom: number, top: number) {
+    if (!withHole) return geometry;
+    const radius = Math.min(0.1, depth * 0.22);
+    const body = new Brush(geometry); body.updateMatrixWorld();
+    const hole = new Brush(new THREE.CylinderGeometry(radius, radius, top - bottom + 0.4, 20));
+    hole.geometry.deleteAttribute('uv'); hole.position.set(0, (top + bottom) / 2, 0); hole.updateMatrixWorld();
+    const result = csg.evaluate(body, hole, SUBTRACTION);
+    geometry.dispose(); hole.geometry.dispose();
+    return result.geometry;
   }
 
   function build(design: TreeDesign, font: Font, parts: Record<string, THREE.Mesh>): TreeMetrics {
     clear();
+    withHole = design.hole !== false;
     const depth = depthValue(design.depth);
-    const tracking = design.letterSpacing, lineGap = Math.min(design.lineSpacing, 0);
+    const tracking = design.letterSpacing, GAP = 0.04; // pieces stack on the string without touching
     const lines = treeLines(design);
-    const shown = lines.length ? lines : [{ text: '…', turn: 0 }];
-    const outlines: Outline[] = [];
-    let y = 0, widest = 0, smallest = Infinity, bottomEdge = 0;
-    if (design.topper === 'star' && parts.Star) {
-      const star = new THREE.Mesh(parts.Star.geometry, starMaterial);
-      const s = 1.3, starDepth = Math.max(depth * 1.3, 0.45);
-      star.scale.set(s, s, starDepth / 0.5);
-      star.position.set(0, -s, 0);
-      tree.add(star);
-      outlines.push({ label: { line: 0, text: '★' }, turn: 0, depth: starDepth, draw(ctx) {
-        ctx.beginPath();
-        for (let i = 0; i < 10; i++) { const r = (i % 2 ? 0.42 : 1) * s, a = Math.PI / 2 + i * Math.PI / 5; ctx[i ? 'lineTo' : 'moveTo'](r * Math.cos(a), -s + r * Math.sin(a)); }
-        ctx.fill();
-      } });
-      // The lower points dip into the first line so the star prints attached.
-      y = -s * 1.72;
-    }
+    const shown = lines.length ? lines : [{ text: '…', color: design.textColor }];
+    const floating: FloatingPart[] = [];
     const n = shown.length;
-    shown.forEach((entry, i) => {
-      const item = line(entry.text, font, depth, tracking, i % 2 ? altMaterial : nameMaterial);
-      // Tree: each line widens toward the bottom. Even: every line the same height.
+    // Build the pieces first, then stack them from the bottom of the star down.
+    const built = shown.map((entry, i) => {
       const target = design.shape === 'tree' ? TREE_WIDTH * (n === 1 ? 0.6 : 0.32 + 0.68 * (i / (n - 1))) : TREE_WIDTH;
-      // Line height also grows toward the bottom, so a short name near the top stays small.
       const maxHeight = MAX_LINE * (n === 1 ? 1 : 0.5 + 0.5 * (i / (n - 1)));
-      const scale = design.shape === 'tree' ? Math.min(target / item.width, maxHeight / Math.max(item.height, 0.5)) : Math.min(1.3, target / item.width);
-      const turn = THREE.MathUtils.degToRad(entry.turn);
-      item.mesh.scale.set(scale, scale, 1);
-      item.mesh.position.y = y;
-      item.mesh.rotation.y = turn;
-      tree.add(item.mesh);
-      outlines.push(textOutline(item, scale, turn, y, depth, { line: i + 1, text: entry.text }));
-      const h = item.height * scale;
-      widest = Math.max(widest, item.width * scale * Math.cos(turn)); smallest = Math.min(smallest, h);
-      bottomEdge = y - h; y -= h + lineGap * h;
+      return piece(entry.text, font, depth, tracking, target, maxHeight, design.shape === 'even', materialFor(entry.color), { line: i + 1, text: entry.text });
     });
-    const bottom = caseText(design.bottomText.trim(), design.uppercase);
-    if (bottom) {
-      const item = line(bottom, font, depth, tracking, textMaterial);
-      const scale = Math.min(MAX_LINE / Math.max(item.height, 0.5), (widest * 0.55) / item.width);
-      item.mesh.scale.set(scale, scale, 1); item.mesh.position.y = y;
-      tree.add(item.mesh);
-      outlines.push(textOutline(item, scale, 0, y, depth, { line: n + 1, text: bottom }));
-      const h = item.height * scale; smallest = Math.min(smallest, h);
-      bottomEdge = y - h; y -= h + lineGap * h;
+    const widest = Math.max(...built.map(p => p.width));
+    const bottomText = caseText(design.bottomText.trim(), design.uppercase);
+    if (bottomText) built.push(piece(bottomText, font, depth, tracking, widest * 0.6, MAX_LINE, false, textMaterial, { line: n + 1, text: bottomText }));
+    let y = 0;
+    if (design.topper === 'star' && parts.Star) {
+      // Flat-backed star with its own string hole; its lowest points rest just above the first piece.
+      const s = 1.3, starDepth = Math.max(depth * 1.3, 0.45);
+      const geo = parts.Star.geometry.clone(); geo.scale(s, s, starDepth / 0.5);
+      for (const name of Object.keys(geo.attributes)) if (name !== 'position' && name !== 'normal') geo.deleteAttribute(name);
+      geo.clearGroups();
+      const lowest = -0.81 * s;
+      const drilled = drillStringHole(geo.index ? geo.toNonIndexed() : geo, starDepth, lowest - 0.1, s + 0.1);
+      geometries.push(drilled);
+      const star = new THREE.Mesh(drilled, starMaterial);
+      star.position.y = -lowest + GAP;
+      tree.add(star);
+      y = 0;
+    }
+    let smallest = Infinity;
+    for (const p of built) {
+      p.mesh.position.y = y;
+      tree.add(p.mesh); p.mesh.updateMatrixWorld(true);
+      // Each piece must hold together on its own: letters joined by the strip, nothing floating (e.g. the dots of Ё).
+      floating.push(...floatingParts(p.outlines(y), new THREE.Box3().setFromObject(p.mesh)));
+      smallest = Math.min(smallest, p.textHeight);
+      y -= p.height + GAP;
     }
     const standPart = design.stand !== 'none' ? parts[`Stand_${design.stand}`] : undefined;
     if (standPart) {
       const stand = new THREE.Mesh(standPart.geometry, standMaterial);
-      // Deep enough for the letters and any turned lines, so it holds the tree steady.
-      const zExtent = new THREE.Box3().setFromObject(tree).getSize(new THREE.Vector3()).z;
-      stand.scale.set(Math.max(widest * 0.85, 3.2), 1.4, Math.max(zExtent + 1, 1.8));
+      stand.scale.set(Math.max(widest * 0.85, 3.2), 1.4, Math.max(depth + 1.2, 1.8));
       stand.updateMatrixWorld(true);
-      // The stand's top sinks a little into the bottom line so the two print as one piece.
       const top = new THREE.Box3().setFromObject(stand).max.y;
-      stand.position.y = bottomEdge + 0.12 - top;
+      stand.position.y = y + GAP - top; // the bottom piece rests on the stand
       tree.add(stand);
-      stand.updateMatrixWorld(true);
-      outlines.push(boxOutline(stand, { line: -1, text: 'stand' }));
     }
     tree.traverse(o => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     tree.updateMatrixWorld(true);
     env.place(new THREE.Box3().setFromObject(tree));
     fit(true);
-    const box = new THREE.Box3().setFromObject(tree), size = box.getSize(new THREE.Vector3());
+    const size = new THREE.Box3().setFromObject(tree).getSize(new THREE.Vector3());
     let volume = 0;
     tree.traverse(o => { if ((o as THREE.Mesh).isMesh) volume += meshVolume(o as THREE.Mesh); });
-    return { width: size.x, height: size.y, depth: size.z, smallestLine: smallest, volume, floating: floatingParts(outlines, box) };
+    return { width: size.x, height: size.y, depth: size.z, smallestLine: smallest, volume, floating };
   }
 
   return {
@@ -261,18 +293,32 @@ export function createTreeScene(canvas: HTMLCanvasElement, onError: (error: unkn
     setAutoRotate: on => { controls.autoRotate = on; },
     resetView: () => fit(true),
     // STL for slicers: millimetres, Z up, standing on the bed.
+    // STL for slicers, in millimetres at the ordered height: every piece lies on its back (front up, Z up),
+    // laid out one below another with 6 mm between them. The stand prints standing on its bottom.
     exportStl: (heightMm: number) => {
-      const box = new THREE.Box3().setFromObject(tree), size = box.getSize(new THREE.Vector3());
-      const holder = new THREE.Group(), copy = tree.clone();
-      copy.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
-      holder.add(copy); holder.rotation.x = Math.PI / 2; holder.scale.setScalar(heightMm / size.y); holder.updateMatrixWorld(true);
-      const data = new STLExporter().parse(holder, { binary: true }) as unknown as DataView;
+      tree.updateMatrixWorld(true);
+      const mm = heightMm / new THREE.Box3().setFromObject(tree).getSize(new THREE.Vector3()).y;
+      const plate = new THREE.Group();
+      let cursor = 0;
+      for (const child of tree.children) {
+        const mesh = child as THREE.Mesh; if (!mesh.isMesh) continue;
+        const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+        if (mesh.material === standMaterial) geo.rotateX(Math.PI / 2); // stand: bottom on the bed
+        geo.scale(mm, mm, mm); geo.computeBoundingBox();
+        const b = geo.boundingBox!;
+        geo.translate(-(b.min.x + b.max.x) / 2, cursor - b.max.y, -b.min.z);
+        cursor -= b.max.y - b.min.y + 6;
+        plate.add(new THREE.Mesh(geo));
+      }
+      plate.updateMatrixWorld(true);
+      const data = new STLExporter().parse(plate, { binary: true }) as unknown as DataView;
+      plate.children.forEach(m => (m as THREE.Mesh).geometry.dispose());
       return new Blob([data.buffer as ArrayBuffer], { type: 'model/stl' });
     },
     exportGlb: () => new Promise((resolve, reject) => new GLTFExporter().parse(tree, result => resolve(new Blob([result as ArrayBuffer], { type: 'model/gltf-binary' })), reject, { binary: true })),
     dispose: () => {
       disposed = true; cancelAnimationFrame(frame); observer.disconnect(); controls.dispose(); clear();
-      [nameMaterial, altMaterial, textMaterial, starMaterial, standMaterial].forEach(m => m.dispose());
+      [...Array.from(nameMaterials.values()), textMaterial, starMaterial, standMaterial].forEach(m => m.dispose());
       env.dispose(); pmrem.dispose(); renderer.dispose();
     },
   };
@@ -301,7 +347,8 @@ function meshVolume(mesh: THREE.Mesh) {
  * largest group is reported.
  */
 function floatingParts(outlines: Outline[], box: THREE.Box3): FloatingPart[] {
-  const pad = 0.5, res = CHECK_RES;
+  // Each piece is checked on its own, so the grid can be fine enough to catch small dots (Ё, Й).
+  const pad = 0.2, res = Math.min(CHECK_RES, Math.max(0.008, (box.max.y - box.min.y) / 140));
   const minX = box.min.x - pad, maxY = box.max.y + pad;
   const w = Math.ceil((box.max.x - box.min.x + pad * 2) / res), h = Math.ceil((box.max.y - box.min.y + pad * 2) / res);
   if (w * h > 4_000_000 || !outlines.length) return [];
@@ -346,7 +393,7 @@ function floatingParts(outlines: Outline[], box: THREE.Box3): FloatingPart[] {
     }
   }
   // Ignore specks smaller than a few cells: anti-aliasing, not real parts.
-  const real = owner.map((o, id) => ({ ...o, id })).filter(o => o.count >= 6);
+  const real = owner.map((o, id) => ({ ...o, id })).filter(o => o.count >= 4);
   if (!real.length) return [];
   const sizes = new Map<number, number>();
   for (const o of real) sizes.set(find(o.id), (sizes.get(find(o.id)) || 0) + o.count);
