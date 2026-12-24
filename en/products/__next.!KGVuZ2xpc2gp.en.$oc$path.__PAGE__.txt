@@ -5,9 +5,9 @@
 d:"/_next/static/chunks/0tgiy086fblqq.js"
 e:"/_next/static/chunks/293zqf4v_p6f0.js"
 f:"/_next/static/chunks/3b8dkdfns1dfl.js"
-10:"/_next/static/chunks/03r1jg0sofjhf.js"
-11:"/_next/static/chunks/049q9g5035rd1.js"
-12:"/_next/static/chunks/2ps5_-m9u6iwt.js"
+10:"/_next/static/chunks/3-oh3kexdpn8m.js"
+11:"/_next/static/chunks/2u3zhayytrcc2.js"
+12:"/_next/static/chunks/3j71_vxdv86gg.js"
 13:I[9904,["$d","$e","$f","$10","$11","$12"],"default"]
 1c:"ViewportBoundary"
 1d:I[97367,["$4"],"$1c"]
@@ -22,15 +22,15 @@ c:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[[["$"
 a:[["children",{"s":{"n":"path","t":"oc","k":"products","s":[]},"h":65632,"d":{"r":["$","$3","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@b","v":"$8","s":"$9"},"c":"$Qc"}]]
 2:[["children",{"s":"en","h":131136,"d":{"r":["$","$3","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
 1:[["children",{"s":"(english)","h":131124,"c":"$Q2"}]]
-0:{"t":{"t":{"s":"","h":131160,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L1d",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1f",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$20",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Shop — InnoLab"}],["$","meta","1",{"name":"description","content":"Robot arms, motors, and 3D-printed components. Choose a product and ask about ordering."}],["$","link","2",{"rel":"canonical","href":"/en/products"}],["$","link","3",{"rel":"alternate","hrefLang":"mn","href":"/products"}],["$","link","4",{"rel":"alternate","hrefLang":"en","href":"/en/products"}],["$","link","5",{"rel":"icon","href":"/favicon.ico?favicon.2csjvqzpc5bzr.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L21","6",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@22","v":null,"s":"$9"}},"a":"$@23","u":"$@24","b":"TDReMItLl-LPFLJe2Jmfq"}
+0:{"t":{"t":{"s":"","h":131160,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L1d",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L1f",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$20",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Shop — InnoLab"}],["$","meta","1",{"name":"description","content":"Robot arms, motors, and 3D-printed components. Choose a product and ask about ordering."}],["$","link","2",{"rel":"canonical","href":"/en/products"}],["$","link","3",{"rel":"alternate","hrefLang":"mn","href":"/products"}],["$","link","4",{"rel":"alternate","hrefLang":"en","href":"/en/products"}],["$","link","5",{"rel":"icon","href":"/favicon.ico?favicon.2csjvqzpc5bzr.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L21","6",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@22","v":null,"s":"$9"}},"a":"$@23","u":"$@24","b":"p5OpclIlRv3vkB9zNzlBY"}
 25:I[97367,["$4"],"OutletBoundary"]
 :HL["/_next/static/chunks/0cjijj9fs4otp.css","style"]
 14:["$","path",null,{"d":"M7 17 17 7M7 7h10v10"}]
 15:["$","div",null,{"className":"learning-path","children":[["$","article","01",{"children":[["$","small",null,{"children":"01"}],["$","h3",null,{"children":"Choose your product"}],["$","p",null,{"children":"Browse the images, descriptions, and prices."}]]}],["$","article","02",{"children":[["$","small",null,{"children":"02"}],["$","h3",null,{"children":"Order by bank transfer"}],["$","p",null,{"children":"Add priced products to your cart and enter your contact details."}]]}],["$","article","03",{"children":[["$","small",null,{"children":"03"}],["$","h3",null,{"children":"Receive your order"}],["$","p",null,{"children":"Arrange how and when to receive your order with us."}]]}]]}]
 16:["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/0cjijj9fs4otp.css","precedence":"next"}]
-17:["$","script","script-0",{"src":"/_next/static/chunks/03r1jg0sofjhf.js","async":true}]
-18:["$","script","script-1",{"src":"/_next/static/chunks/049q9g5035rd1.js","async":true}]
-19:["$","script","script-2",{"src":"/_next/static/chunks/2ps5_-m9u6iwt.js","async":true}]
+17:["$","script","script-0",{"src":"/_next/static/chunks/3-oh3kexdpn8m.js","async":true}]
+18:["$","script","script-1",{"src":"/_next/static/chunks/2u3zhayytrcc2.js","async":true}]
+19:["$","script","script-2",{"src":"/_next/static/chunks/3j71_vxdv86gg.js","async":true}]
 1a:["$","$L25",null,{"children":["$","$20",null,{"name":"Next.MetadataOutlet","children":"$@26"}]}]
 24:true
 9:300

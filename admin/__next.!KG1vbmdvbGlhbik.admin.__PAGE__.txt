@@ -5,8 +5,8 @@
 b:"/_next/static/chunks/0tgiy086fblqq.js"
 c:"/_next/static/chunks/293zqf4v_p6f0.js"
 d:"/_next/static/chunks/3b8dkdfns1dfl.js"
-e:"/_next/static/chunks/1z3t8hxlh3khz.js"
-f:"/_next/static/chunks/2ps5_-m9u6iwt.js"
+e:"/_next/static/chunks/3_yo148qeu6w3.js"
+f:"/_next/static/chunks/3j71_vxdv86gg.js"
 10:I[90193,["$b","$c","$d","$e","$f"],"default"]
 11:I[97367,["$4"],"OutletBoundary"]
 12:"$Sreact.suspense"
@@ -18,10 +18,10 @@ f:"/_next/static/chunks/2ps5_-m9u6iwt.js"
 8:X
 8:C
 9:X
-a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","$L10",null,{"locale":"mn","catalog":[{"slug":"blender-modeling-gancaarchilsan-tankhim-onlain-surgalt","title":"Blender 3D Program сургалт"},{"slug":"blender-3d-program-suragchdad-zoriulsan-model-khiizh-surakh-surgalt-20-cag","title":"Blender 3D загварчлал, хэвлэл ба акрил будгийн сургалт"},{"slug":"algorithm-and-python-programming-fundamental","title":"Algorithm and Python суурь сургалт"},{"slug":"robot-programming-fundamental-course","title":"SO-ARM101 Суурь Робот Програмчлал"},{"slug":"coldfusion-360-modeling-surgalt","title":"ColdFusion 360 modeling  сургалт"}]}],[["$","script","script-0",{"src":"/_next/static/chunks/1z3t8hxlh3khz.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/2ps5_-m9u6iwt.js","async":true}]],["$","$L11",null,{"children":["$","$12",null,{"name":"Next.MetadataOutlet","children":"$@13"}]}]]}],"p":"$@14","v":null,"s":"$9"}}]]
+a:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","$L10",null,{"locale":"mn","catalog":[{"slug":"blender-modeling-gancaarchilsan-tankhim-onlain-surgalt","title":"Blender 3D Program сургалт"},{"slug":"blender-3d-program-suragchdad-zoriulsan-model-khiizh-surakh-surgalt-20-cag","title":"Blender 3D загварчлал, хэвлэл ба акрил будгийн сургалт"},{"slug":"algorithm-and-python-programming-fundamental","title":"Algorithm and Python суурь сургалт"},{"slug":"robot-programming-fundamental-course","title":"SO-ARM101 Суурь Робот Програмчлал"},{"slug":"coldfusion-360-modeling-surgalt","title":"ColdFusion 360 modeling  сургалт"}]}],[["$","script","script-0",{"src":"/_next/static/chunks/3_yo148qeu6w3.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/3j71_vxdv86gg.js","async":true}]],["$","$L11",null,{"children":["$","$12",null,{"name":"Next.MetadataOutlet","children":"$@13"}]}]]}],"p":"$@14","v":null,"s":"$9"}}]]
 2:[["children",{"s":"admin","h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L5",null,{"parallelRouterKey":"children","template":["$","$L6",null,{}]}]]}],"p":"$@7","v":"$8","s":"$9"},"c":"$Qa"}]]
 1:[["children",{"s":"(mongolian)","h":52,"c":"$Q2"}]]
-0:{"t":{"t":{"s":"","h":88,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$12",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Удирдлага — InnoLab"}],["$","meta","1",{"name":"description","content":"Технологид дуртай залуусын клуб. 3D загварчлал, робот техник, программчлалын сургалт, бодит төсөл, 3D хэвлэл."}],["$","meta","2",{"name":"robots","content":"noindex, nofollow"}],["$","link","3",{"rel":"icon","href":"/favicon.ico?favicon.2csjvqzpc5bzr.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L19","4",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1a","v":null,"s":"$9"}},"a":"$@1b","u":"$@1c","b":"TDReMItLl-LPFLJe2Jmfq"}
+0:{"t":{"t":{"s":"","h":88,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$12",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Удирдлага — InnoLab"}],["$","meta","1",{"name":"description","content":"Технологид дуртай залуусын клуб. 3D загварчлал, робот техник, программчлалын сургалт, бодит төсөл, 3D хэвлэл."}],["$","meta","2",{"name":"robots","content":"noindex, nofollow"}],["$","link","3",{"rel":"icon","href":"/favicon.ico?favicon.2csjvqzpc5bzr.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L19","4",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1a","v":null,"s":"$9"}},"a":"$@1b","u":"$@1c","b":"p5OpclIlRv3vkB9zNzlBY"}
 13:null
 1c:true
 9:300
